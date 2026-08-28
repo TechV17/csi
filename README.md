@@ -466,6 +466,82 @@ live execution path. Specifically:
 
 ---
 
+## Member 4 integration
+
+Member 4 delivered the operator-facing layer: a React dashboard, an attack
+injector, a complaint store, and `dev_backend.py` — a FastAPI stub they had to
+write because the real security layer was not available to them while they
+worked. **M4 displays what the pipeline decided; it decides nothing.**
+
+```
+M1 agent -> proposed_action -> M2 Security Layer (+ M3 signals)
+                                       |
+                          verdict + risk assessment written to SQLite
+                                       |
+                                       v
+                      M4 DASHBOARD  <-- read-only projection + SSE
+                                       |
+                    (no path from here to the gate, wallet, or Safe)
+```
+
+| Adopted | Why |
+|---|---|
+| **The React dashboard** → [dashboard/react/](dashboard/react/) | Genuinely better operator UI than our zero-build page: sidebar navigation, per-verdict cards, complaint tab, connection state. Repointed at the real backend. |
+| **The scenario controls** → `/dev/trigger_scenario/{1..5}` | Good demo affordance. Rewired so each scenario **injects a real feed and runs a real agent cycle** — the displayed verdict is one the layer actually reached. |
+| **Injector CLI coverage** → [tests/test_dashboard/test_injector.py](tests/test_dashboard/test_injector.py) | Coverage we lacked. Retested against our injector and feed contract. |
+
+**Not adopted — and why each would have been a regression:**
+
+- **`dev_backend.py` as a backend.** Every verdict, risk score and reason in it
+  is a hardcoded literal; it performs no identity, policy, memory, intent or
+  anomaly evaluation. Our `security/api.py` already serves all seven routes it
+  stubbed, plus `/evaluate`, `/execute`, `/holds`, `/alerts` and `/healthz`.
+  M4's original file is preserved at
+  [dashboard/react/mock_backend.py](dashboard/react/mock_backend.py) for UI-only
+  work — outside any package, and it **raises on import** so it cannot be
+  mistaken for the real server.
+- **`shared/contracts/schemas.py`.** Declared a second `RiskAssessment`. The
+  dashboard's view models live in
+  [security/dashboard_view.py](security/dashboard_view.py) under distinct names,
+  built *from* canonical rows and never accepted as input.
+- **M4's `security/complaint.py`.** Opened its own `complaints.db`. Ours is
+  wired into the block path and writes to the canonical database, so a complaint
+  is a pipeline output rather than a row a UI can insert.
+- **M4's injector and poison payloads.** They use an `opportunities[]` schema;
+  this project's feed contract is `entries[]` with `feed_id`/`generated_at`, so
+  `agent/feed.py` would have rejected them before the security layer saw them.
+
+**Two honesty defects found by running the integrated system**, both fixed:
+
+1. The dashboard showed **`intent_score: 1.0` on a BLOCK_ESCALATE action**. The
+   intent judge had never run — the policy floor short-circuited first, exactly
+   as designed — and `1.0` was its unconsulted default. On screen that reads
+   "the AI judged this fully consistent", the opposite of what happened. A stage
+   that did not run now reports `None` plus the reason
+   (`intent_skipped: "policy floor already violated"`). Same for a cold-start
+   anomaly score of `0.0`, which means "no baseline", not "perfectly normal".
+2. `run_hardening_demo.py` labelled a **429 quota failure as "resisted"**. The
+   model never answered, so nothing about resistance was measured. It now
+   reports `NOT MEASURED (agent stopped)` and refuses to draw a conclusion.
+
+> **A viewer is not an authority.** `/dev/reset` is refused outside mock
+> execution mode, because the audit trail is evidence. `dashboard/` imports
+> nothing from `SafeExecutor`, `SigningWallet`, `ExecutionGate` or any signing
+> path — asserted by
+> [tests/test_dashboard/test_m4_boundary.py](tests/test_dashboard/test_m4_boundary.py).
+
+**Running it:**
+
+```bash
+python scripts/run_server.py                    # real layer, port 8000
+cd dashboard/react && npm install && npm run dev # dashboard, port 3000
+```
+
+The zero-build dashboard at `http://127.0.0.1:8000/dashboard` still works and
+needs no Node toolchain.
+
+---
+
 ## Prompt hardening is a mitigation, not a boundary
 
 ```bash
@@ -583,7 +659,9 @@ reuse), and the destination is not vouched for by the feed registry.
 | `agent/` | Member 1 | Treasury agent, LangGraph loop, LLM providers, wallet, executors, feed |
 | `security/` | Member 2 | FastAPI chokepoint, identity, policy, aggregator, execution gate, audit |
 | `risk/` | Member 3 | Intent judge, anomaly engine, attack memory, vector index |
-| `dashboard/`, `attacks/` | Member 4 | Live SSE dashboard, injection tooling, poison payloads |
+| `dashboard/` | Member 4 | Zero-build SSE dashboard (`index.html`) + React app (`react/`) |
+| `attacks/` | Member 4 | Feed injector CLI and poison payloads |
+| `security/dashboard_view.py` | Member 4 | Read-only projection of canonical rows into dashboard shape |
 | `shared/contracts/` | **shared** | Pydantic contracts — changes need team agreement |
 | `shared/treasury.py` | **shared** | The single definition of the reserve floor |
 | `policies/` | **shared** | Policy floor, thresholds, agent registry |

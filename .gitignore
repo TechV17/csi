@@ -35,3 +35,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# ---------------- Dashboard (Member 4) ----------------
+dashboard/react/dist/
+dashboard/react/.env
+.playwright-cli/

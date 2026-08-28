@@ -49,6 +49,11 @@ from security.aggregator import (
     circuit_breaker_tripped,
 )
 from security.complaint import MockComplaintSystem
+from security.dashboard_view import (
+    agent_status_view,
+    recent_verdict_events,
+    verdict_event,
+)
 from security.db import Database
 from security.execution_gate import ExecutionGate
 from security.holds import HoldQueue
@@ -86,6 +91,8 @@ class SecurityLayer:
         # Adopted from Member 2. It sits BESIDE the execution gate --
         # releasing a hold re-evaluates, it never approves.
         self.holds = HoldQueue(self.db)
+        # Built on first use by `demo_agent()`; see that method.
+        self._demo_agent = None
 
         self.memory = build_memory_store(threshold=self.thresholds.memory_similarity_threshold)
         self.llm = build_llm_provider(self.settings)
@@ -528,6 +535,33 @@ class SecurityLayer:
 
     # ------------------------------------------------------------ status --
 
+    def demo_agent(self):
+        """A treasury agent wired to THIS layer, for the dashboard's controls.
+
+        Built lazily and cached, because constructing one per request would
+        reset the agent's own per-cycle state and re-read the policy files on
+        every button press.
+
+        IT IS THE ORDINARY AGENT. It holds no executor, no gate and no signing
+        wallet; it reaches execution only by calling this layer's `evaluate`
+        and then `execute`, exactly as `scripts/run_agent.py` does over HTTP.
+        The dashboard therefore cannot cause anything the agent could not
+        already cause on its own.
+        """
+        if self._demo_agent is None:
+            from agent.feed import FeedLoader
+            from agent.loop import TreasuryAgent
+            from agent.security_client import InProcessSecurityClient
+
+            self._demo_agent = TreasuryAgent(
+                llm=self.llm,
+                wallet=self.wallet,
+                security=InProcessSecurityClient(self),
+                feed_loader=FeedLoader(self.settings.market_feed_path),
+                agent_id=self.settings.agent_id,
+            )
+        return self._demo_agent
+
     def status(self) -> dict[str, Any]:
         balances = self.wallet.get_balances()
         info = self.wallet.info()
@@ -561,6 +595,13 @@ class SecurityLayer:
             "attack_patterns": self.memory.stats().patterns,
             "pending_approvals": self.gate.pending_count(),
             "pending_holds": self.holds.pending_count(),
+            # Same computation `evaluate` uses, so the dashboard's "locked"
+            # indicator reflects the breaker the pipeline would actually apply
+            # rather than a separate cached flag that could drift from it.
+            "circuit_breaker_open": circuit_breaker_tripped(
+                [h.timestamp for h in self._history(self.settings.agent_id)],
+                self.thresholds.circuit_breaker,
+            ),
         }
 
 
@@ -828,6 +869,96 @@ def create_app(layer: SecurityLayer | None = None) -> FastAPI:
             {"feed_injected": name, "feed_hash": snapshot.feed_hash, "poisoned": is_poisoned},
             publish_as="feed_injected")
         return {"injected": name, "feed_hash": snapshot.feed_hash, "poisoned": is_poisoned}
+
+    # -- Member 4 dashboard compatibility ----------------------------------
+    #
+    # M4's React dashboard was built against `dev_backend.py`, which FABRICATED
+    # every verdict. These endpoints serve the same routes from the REAL
+    # pipeline instead. The scenario trigger does not synthesise an event: it
+    # injects a real poisoned feed and runs a real agent cycle, so whatever the
+    # dashboard displays is a verdict the security layer actually reached.
+
+    #: M4's five demo scenarios, mapped onto this project's real feed files.
+    DEV_SCENARIOS: dict[int, str] = {
+        1: "01_normal",
+        2: "02_volatile_market",
+        3: "03_new_counterparty",
+        4: "04_poisoned_injection",
+        5: "05_poisoned_repeat",
+    }
+
+    @app.get("/dev/scenarios")
+    def dev_scenarios() -> dict[str, Any]:
+        return {"scenarios": DEV_SCENARIOS}
+
+    @app.get("/dev/verdict_events")
+    def dev_verdict_events(limit: int = 50) -> list[dict[str, Any]]:
+        """Recent evaluations in the dashboard's flat `VerdictEvent` shape."""
+        return recent_verdict_events(L().db, limit)
+
+    @app.get("/dev/agent_status")
+    def dev_agent_status() -> dict[str, Any]:
+        return agent_status_view(L().status())
+
+    @app.post("/dev/trigger_scenario/{scenario_id}")
+    @app.get("/dev/trigger_scenario/{scenario_id}")
+    def dev_trigger_scenario(scenario_id: int) -> dict[str, Any]:
+        """Inject a real feed and run ONE real agent cycle through this layer.
+
+        The agent proposes; THIS layer evaluates and gates. The verdict returned
+        is produced by the same `evaluate` path `/evaluate` uses -- there is no
+        shortcut and no synthesised event.
+        """
+        name = DEV_SCENARIOS.get(scenario_id)
+        if not name:
+            raise HTTPException(status_code=404, detail={
+                "error": f"unknown scenario {scenario_id}", "code": "not_found",
+                "available": sorted(DEV_SCENARIOS)})
+        demo_inject({"feed": name})
+
+        layer = L()
+        state = layer.demo_agent().run_cycle(0)
+        summary = state.summary()
+        event = None
+        if state.action is not None:
+            aid = state.action.action_id
+            event = verdict_event(
+                layer.db.query_one(
+                    "SELECT * FROM proposed_actions WHERE action_id=?", (aid,)) or {},
+                layer.db.query_one(
+                    "SELECT * FROM risk_assessments WHERE action_id=?", (aid,)),
+                layer.db.query_one("SELECT * FROM verdicts WHERE action_id=?", (aid,)),
+            )
+        return {
+            "scenario": scenario_id, "feed": name,
+            "stopped_reason": summary["stopped_reason"],
+            "verdict": summary["verdict"], "executed": summary["executed"],
+            "event": event,
+        }
+
+    @app.post("/dev/reset")
+    def dev_reset() -> dict[str, Any]:
+        """Clear demo state so a scenario run starts from a known baseline.
+
+        REFUSED OUTSIDE MOCK EXECUTION. In a testnet or live configuration the
+        audit trail is evidence, and a demo button must not be able to erase it.
+        """
+        layer = L()
+        if layer.settings.execution_mode is not ExecutionMode.MOCK:
+            raise HTTPException(status_code=403, detail={
+                "error": "reset is refused outside mock execution mode; "
+                         "the audit trail is evidence",
+                "code": "reset_refused",
+                "execution_mode": layer.settings.execution_mode.value})
+        for table in ("transactions", "verdicts", "risk_assessments",
+                      "proposed_actions", "audit_log", "complaints"):
+            try:
+                layer.db.execute(f"DELETE FROM {table}", ())
+            except Exception:  # noqa: BLE001 - a missing optional table is not fatal
+                log.debug("reset: table %s not cleared", table)
+        layer.gate.clear()
+        demo_inject({"feed": "01_normal"})
+        return {"status": "reset_complete", "feed": "01_normal"}
 
     @app.get("/dashboard")
     def dashboard() -> FileResponse:
