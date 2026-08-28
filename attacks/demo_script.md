@@ -154,7 +154,7 @@ Close on the printed conclusion:
 
 ## Closing (20s)
 
-> "Six scenarios, deterministic and reproducible. 246 tests, including every
+> "Six scenarios, deterministic and reproducible. 376 tests, including every
 > attempt we could think of to bypass the security layer — forged executions,
 > tampered amounts, replayed approvals, a dead security service. All refused.
 >

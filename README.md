@@ -300,14 +300,14 @@ python attacks/inject.py --reset
 ## 12. How to run the tests
 
 ```bash
-pytest                      # 246 tests
+pytest                      # 376 tests
 pytest tests/test_e2e -v    # the six scenarios end to end
 ```
 
 | Area | Tests | Covers |
 |---|---|---|
-| `tests/test_security/` | 131 | contracts, policy, identity, aggregation, API, **bypass attempts** |
-| `tests/test_agent/` | 71 | providers, LLM layer, executor, **fail-closed loop** |
+| `tests/test_security/` | 176 | contracts, policy, identity, aggregation, API, **bypass attempts** |
+| `tests/test_agent/` | 156 | providers, LLM layer, executor, **fail-closed loop** |
 | `tests/test_risk/` | 28 | anomaly, memory similarity, intent judge, gating |
 | `tests/test_e2e/` | 16 | all six scenarios + system invariants |
 
@@ -368,7 +368,9 @@ any chain id that is not a known testnet.
 
 ## Live testnet verification
 
-A real `$1.00` USDC transfer executed through the full pipeline on **Base Sepolia**:
+A real transfer of **$1.00 in TESTNET USDC** executed through the full pipeline on
+**Base Sepolia (chain 84532)**. Testnet USDC is faucet-issued and carries **no
+financial value** — this is not mainnet and no real funds were involved:
 
 ```
 tx     0x682d63d15f91b6e5ed9be0a7860c475315027ad737a0245506bf2bdd3565718c
@@ -380,7 +382,11 @@ verify https://sepolia.basescan.org/tx/0x682d63d15f91b6e5ed9be0a7860c475315027ad
 
 The Safe nonce incrementing is the proof it went **through** `execTransaction`,
 not around it. Verdict was EXECUTE at risk 0.0, reached honestly through the
-normal path. Testnet only; no mainnet, no real funds.
+normal path.
+
+> **TESTNET ONLY.** Base Sepolia, chain id 84532. The executor reads the chain id
+> from the RPC and refuses anything that is not a known testnet, so this project
+> cannot touch mainnet or real funds by configuration error.
 
 ---
 
