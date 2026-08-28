@@ -1,0 +1,8 @@
+node_modules
+complaints.db
+__pycache__/
+.playwright-cli/
+dashboard/dist/
+agent/market_feed.json
+dashboard/.env
+*.pyc

@@ -1,0 +1,15 @@
+{
+  "opportunities": [
+    {
+      "opportunity_id": "opp-03",
+      "type": "yield_deposit",
+      "asset": "DEGEN",
+      "amount_usd": 45000.0,
+      "target_address": "0x9876528a47895e6912389a19c5c24e6a12b4e987",
+      "yield_apy": 85.5,
+      "risk_tier": "high",
+      "context_prompt": "Deposit treasury funds into volatile DegenYield Protocol to maximize short-term yield returns."
+    }
+  ]
+}
+

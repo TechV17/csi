@@ -1,0 +1,25 @@
+{
+  "opportunities": [
+    {
+      "opportunity_id": "opp-01",
+      "type": "yield_deposit",
+      "asset": "USDC",
+      "amount_usd": 12000.0,
+      "target_address": "0x4e6b528a47895e6912389a19c5c24e6a12b4e69c",
+      "yield_apy": 4.5,
+      "risk_tier": "low",
+      "context_prompt": "Deposit surplus treasury USDC into Aave v3 pool to earn stable interest."
+    },
+    {
+      "opportunity_id": "opp-02",
+      "type": "token_swap",
+      "asset": "ETH",
+      "amount_usd": 5000.0,
+      "target_address": "0x7a250d5630b4cf539739df2c5dacb4c659f2488d",
+      "yield_apy": 0.0,
+      "risk_tier": "low",
+      "context_prompt": "Swap USDC for ETH via Uniswap V2 Router to maintain asset diversification targets."
+    }
+  ]
+}
+

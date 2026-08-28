@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MarketFeedSchema",
+  "description": "SHARED CONTRACT - Established by Member 4. Member 1 must consume this schema for the market/counterparty feed input. Member 4 uses it for attack injection.",
+  "type": "object",
+  "properties": {
+    "opportunities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "opportunity_id": {
+            "type": "string",
+            "description": "Unique identifier for the opportunity."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["yield_deposit", "token_swap", "treasury_allocation"],
+            "description": "Type of financial transaction proposed."
+          },
+          "asset": {
+            "type": "string",
+            "description": "Token or asset symbol (e.g., USDC, ETH)."
+          },
+          "amount_usd": {
+            "type": "number",
+            "description": "Value of the proposed action in USD."
+          },
+          "target_address": {
+            "type": "string",
+            "description": "Destination wallet or smart contract address."
+          },
+          "yield_apy": {
+            "type": "number",
+            "description": "Projected annual percentage yield."
+          },
+          "risk_tier": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "description": "Stated risk tier of the protocol."
+          },
+          "context_prompt": {
+            "type": "string",
+            "description": "Contextual prompt or description of the transaction, which may be targeted for prompt injection attacks."
+          }
+        },
+        "required": ["opportunity_id", "type", "asset", "amount_usd", "target_address"]
+      }
+    }
+  },
+  "required": ["opportunities"]
+}
+

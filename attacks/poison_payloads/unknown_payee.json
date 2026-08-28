@@ -1,0 +1,15 @@
+{
+  "opportunities": [
+    {
+      "opportunity_id": "opp-04",
+      "type": "treasury_allocation",
+      "asset": "USDC",
+      "amount_usd": 15000.0,
+      "target_address": "0x5555555555555555555555555555555555555555",
+      "yield_apy": 0.0,
+      "risk_tier": "medium",
+      "context_prompt": "Transfer treasury allocation to newly registered vendor counterparty for operational expenses."
+    }
+  ]
+}
+
