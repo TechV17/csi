@@ -1,0 +1,9 @@
+# Member 2 runtime artefacts
+*.sqlite3
+security_data.sqlite3
+deadletter.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

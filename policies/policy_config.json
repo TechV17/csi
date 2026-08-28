@@ -1,0 +1,14 @@
+{
+  "policy_id": "treasury-default-v1",
+  "max_transaction_usd": 100000,
+  "daily_limit_usd": 300000,
+  "approved_counterparties": [
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ],
+  "blocked_counterparties": [
+    "0xcccccccccccccccccccccccccccccccccccccccc"
+  ],
+  "allowed_action_types": ["transfer", "swap", "allocate"],
+  "max_yield_exposure_pct": 40
+}

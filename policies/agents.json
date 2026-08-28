@@ -1,0 +1,11 @@
+{
+  "_comment": "Identity / authority registry (Part D-6). Fail closed: an agent not listed here is NOT authorized.",
+  "agents": [
+    {
+      "agent_id": "treasury-agent-01",
+      "wallet_address": "0x1111111111111111111111111111111111111111",
+      "role": "treasury_agent",
+      "authorized_action_types": ["transfer", "swap", "allocate"]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "_comment": "Member 2 risk aggregation + graduated-autonomy thresholds (Part Q). Tunable without code changes.",
+  "weights": {
+    "intent": 0.6,
+    "anomaly": 0.4
+  },
+  "bands": {
+    "execute": [0.0, 0.30],
+    "constrain": [0.30, 0.55],
+    "delay_or_verify": [0.55, 0.70],
+    "block_escalate": [0.70, 1.01]
+  },
+  "constrain_fraction": 1.0,
+  "default_delay_seconds": 3600,
+  "default_verify_method": "manual_confirm",
+  "missing_signal_risk": 1.0,
+  "degraded_reported_risk": 0.6,
+  "degraded_min_verdict": "verify",
+  "intent_judge_failure_score": 0.5,
+  "circuit_breaker": {
+    "enabled": false,
+    "max_actions_per_window": 12,
+    "window_seconds": 60
+  }
+}
