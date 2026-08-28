@@ -114,6 +114,33 @@ class AuditLog:
         )
         return event
 
+    def raise_alert(self, alert_type, detail: str) -> dict[str, Any]:
+        """Persist an operational alert (Part G `alert`, Part U `alerts`).
+
+        Adopted from Member 2: we had the `Alert` contract but nowhere to put
+        one, so degraded components were logged and then forgotten. Alerts are
+        operational signals -- a corrupted policy file, a degraded dependency --
+        and are deliberately NOT part of any verdict.
+        """
+        from shared.contracts.audit import Alert
+
+        alert = Alert(type=alert_type, detail=detail)
+        self._db.execute(
+            "INSERT INTO alerts (alert_id, type, detail, timestamp) VALUES (?,?,?,?)",
+            (alert.alert_id, alert.type.value, alert.detail, alert.timestamp.isoformat()),
+        )
+        self._broker.publish("alert", {
+            "alert_id": alert.alert_id, "type": alert.type.value,
+            "detail": alert.detail, "timestamp": alert.timestamp.isoformat(),
+        })
+        log.warning("ALERT [%s] %s", alert.type.value, detail)
+        return alert.model_dump(mode="json")
+
+    def alerts(self, limit: int = 50) -> list[dict[str, Any]]:
+        return self._db.query(
+            "SELECT * FROM alerts ORDER BY timestamp DESC LIMIT ?", (limit,)
+        )
+
     def recent(self, limit: int = 100, action_id: str | None = None) -> list[dict[str, Any]]:
         if action_id:
             rows = self._db.query(

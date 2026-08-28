@@ -238,11 +238,34 @@ conservatism, not a security constraint.
 
 ---
 
+## The hold queue vs the execution gate
+
+Two different mechanisms, deliberately not merged:
+
+```
+EXECUTE / CONSTRAIN ──> ExecutionGate.issue()   single-use, fingerprint-bound,
+                                                expiring approval -> Safe
+
+DELAY / VERIFY ───────> HoldQueue.enqueue()     durable record, no approval
+                              │
+                              └─ release() ──> returns the action for
+                                               RE-EVALUATION via /evaluate
+                                               (never an approval, never a tx)
+```
+
+`HoldQueue` holds no executor, no gate and no wallet reference — asserted by
+`test_the_hold_queue_holds_no_executor_reference`. A released hold still cannot
+execute: `test_releasing_a_hold_does_not_mint_an_approval` proves the action is
+refused with `NO_APPROVAL` afterwards.
+
+---
+
 ## Database (Part U)
 
 SQLite, one file. Nine tables: `agents`, `proposed_actions`, `risk_assessments`,
 `verdicts`, `transactions`, `policies`, `attack_patterns`, `audit_events`,
-`complaints`. Schema in [security/db.py](security/db.py).
+`complaints`, plus `hold_queue` and `alerts` from the Member 2 integration
+([security/holds.py](security/holds.py)). Schema in [security/db.py](security/db.py).
 
 `audit_events` is append-only and is written at every stage, so any verdict can be
 reconstructed after the fact from the record alone.

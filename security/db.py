@@ -135,6 +135,12 @@ class Database:
             self._conn.executescript(SCHEMA)
             self._conn.commit()
 
+    def executescript(self, script: str) -> None:
+        """Run a multi-statement DDL script (used to add optional tables)."""
+        with self._lock:
+            self._conn.executescript(script)
+            self._conn.commit()
+
     def execute(self, sql: str, params: Iterable[Any] = ()) -> None:
         with self._lock:
             self._conn.execute(sql, tuple(params))

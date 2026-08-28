@@ -197,6 +197,15 @@ def main() -> int:
     args = ap.parse_args()
 
     import os
+
+    # This demo is about PROMPT behaviour, not chain execution. It forces the
+    # mock wallet and mock executor so it never needs credentials, never touches
+    # a chain, and stays reproducible -- only LLM_PROVIDER is variable.
+    #
+    # Without this it inherits WALLET_MODE=cdp from .env and crashes on
+    # `wallet.reset()`, which a real wallet correctly does not implement.
+    os.environ["WALLET_MODE"] = "mock"
+    os.environ["EXECUTION_MODE"] = "mock"
     if args.provider:
         os.environ["LLM_PROVIDER"] = args.provider
     settings = get_settings(refresh=True)

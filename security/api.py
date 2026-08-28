@@ -51,10 +51,11 @@ from security.aggregator import (
 from security.complaint import MockComplaintSystem
 from security.db import Database
 from security.execution_gate import ExecutionGate
+from security.holds import HoldQueue
 from security.identity import IdentityRegistry
 from security.policy import PolicyFloor, spent_since
 from shared.config import ExecutionMode, Settings, get_settings
-from shared.contracts.audit import AuditStage, Transaction, TransactionStatus
+from shared.contracts.audit import AlertType, AuditStage, Transaction, TransactionStatus
 from shared.contracts.execution import ExecutionRequest, ExecutionResult
 from shared.contracts.proposed_action import ProposedAction, utc_now
 from shared.contracts.risk import RiskAssessment
@@ -81,6 +82,10 @@ class SecurityLayer:
         self.aggregator = RiskAggregator(self.thresholds)
         self.gate = ExecutionGate(ttl_seconds=self.settings.approval_ttl_seconds)
         self.complaints = MockComplaintSystem(self.db)
+        # DELAY/VERIFY verdicts get a durable hold record (Part F).
+        # Adopted from Member 2. It sits BESIDE the execution gate --
+        # releasing a hold re-evaluates, it never approves.
+        self.holds = HoldQueue(self.db)
 
         self.memory = build_memory_store(threshold=self.thresholds.memory_similarity_threshold)
         self.llm = build_llm_provider(self.settings)
@@ -222,6 +227,22 @@ class SecurityLayer:
 
     def evaluate(self, action: ProposedAction) -> Verdict:
         """Run the full Part F pipeline for one action."""
+        # Part P: pick up an edited policy without a restart. Checked here so a
+        # mid-run policy change applies to the very next evaluation. A broken
+        # edit fails closed (see PolicyFloor.reload_if_changed).
+        if self.policy.reload_if_changed():
+            self._persist_policy_snapshot()
+            self.audit.record(
+                AuditStage.SYSTEM,
+                {"policy_reloaded": True, "loaded": self.policy.policy is not None,
+                 "error": self.policy.load_error},
+            )
+            if self.policy.policy is None:
+                self.audit.raise_alert(
+                    AlertType.POLICY_CONFIG_ERROR,
+                    f"policy hot-reload failed; failing closed: {self.policy.load_error}",
+                )
+
         self._store_action(action)
         self.audit.record(
             AuditStage.RECEIVED,
@@ -412,7 +433,18 @@ class SecurityLayer:
                 action.action_id,
             )
         else:
-            self.gate.issue(action, verdict)
+            approval = self.gate.issue(action, verdict)
+            if approval is None:
+                # Not an approval -> DELAY or VERIFY. Record the hold so it is
+                # visible and resolvable instead of merely logged.
+                held = self.holds.enqueue(action, verdict)
+                if held:
+                    self.audit.record(
+                        AuditStage.VERDICT,
+                        {"held": True, **held},
+                        action.action_id,
+                        publish_as="action_held",
+                    )
 
         self._store_verdict(verdict)
         self.audit.record(
@@ -528,6 +560,7 @@ class SecurityLayer:
             },
             "attack_patterns": self.memory.stats().patterns,
             "pending_approvals": self.gate.pending_count(),
+            "pending_holds": self.holds.pending_count(),
         }
 
 
@@ -671,6 +704,60 @@ def create_app(layer: SecurityLayer | None = None) -> FastAPI:
     @app.get("/complaints")
     def complaints(limit: int = 50) -> list[dict[str, Any]]:
         return L().complaints.all(limit)
+
+    @app.get("/holds")
+    def holds(limit: int = 100, pending_only: bool = False) -> list[dict[str, Any]]:
+        """Actions the layer HELD (delay/verify) rather than approved (Part F)."""
+        return L().holds.list(limit=limit, pending_only=pending_only)
+
+    @app.post("/holds/release")
+    def release_hold(payload: dict[str, Any]) -> JSONResponse:
+        """Resolve a hold and hand the action back for RE-EVALUATION.
+
+        THIS DOES NOT EXECUTE ANYTHING and cannot mint an approval. The caller
+        must re-submit the returned action to POST /evaluate, which judges it
+        again from scratch. That is deliberate: a held action is one the layer
+        was unsure about, and conditions may have changed while it waited.
+        """
+        layer = L()
+        action_id = str(payload.get("action_id", "")).strip()
+        if not action_id:
+            raise HTTPException(status_code=422, detail={
+                "error": "action_id is required", "code": "malformed_release"})
+
+        result = layer.holds.release(action_id, confirmed=bool(payload.get("confirmed", False)))
+        layer.audit.record(
+            AuditStage.SYSTEM,
+            {"hold_release": action_id, "ok": result.ok,
+             "refusal": result.refusal.value if result.refusal else None},
+            action_id,
+        )
+        if not result.ok:
+            status = {
+                "no_active_hold": 404,
+                "verification_required": 428,
+                "delay_not_elapsed": 425,
+                "unknown_action": 404,
+            }.get(result.refusal.value if result.refusal else "", 409)
+            return JSONResponse(status_code=status, content={
+                "ok": False, "action_id": action_id,
+                "code": result.refusal.value if result.refusal else "cannot_release",
+                "detail": result.detail})
+        return JSONResponse(content={
+            "ok": True, "action_id": action_id, "hold_id": result.hold_id,
+            "detail": result.detail,
+            "next_step": "POST the returned action to /evaluate; it will be judged again",
+            "action": result.action.to_wire() if result.action else None})
+
+    @app.get("/alerts")
+    def alerts(limit: int = 50) -> list[dict[str, Any]]:
+        """Operational alerts. Never part of a verdict."""
+        return L().audit.alerts(limit)
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, Any]:
+        """Alias for /health -- Member 2's health path, kept for compatibility."""
+        return {"status": "ok", "modes": L().status()["modes"]}
 
     @app.get("/memory/patterns")
     def memory_patterns() -> list[dict[str, Any]]:

@@ -366,6 +366,55 @@ any chain id that is not a known testnet.
 
 ---
 
+## Live testnet verification
+
+A real `$1.00` USDC transfer executed through the full pipeline on **Base Sepolia**:
+
+```
+tx     0x682d63d15f91b6e5ed9be0a7860c475315027ad737a0245506bf2bdd3565718c
+Safe   0x6415E2E1cF9a5BE3713350b77B93773E7d79eC62   (v1.4.1, threshold 1)
+owner  0x47B468df3177e980Ff98d517762B8AC5c9324B48   (CDP account, paid gas)
+block  46092898   status 1   Safe nonce 0 -> 1
+verify https://sepolia.basescan.org/tx/0x682d63d15f91b6e5ed9be0a7860c475315027ad737a0245506bf2bdd3565718c
+```
+
+The Safe nonce incrementing is the proof it went **through** `execTransaction`,
+not around it. Verdict was EXECUTE at risk 0.0, reached honestly through the
+normal path. Testnet only; no mainnet, no real funds.
+
+---
+
+## Member 2 integration
+
+Member 2 built an independent security layer against the same spec
+([TechV17/csi](https://github.com/TechV17/csi), commit `a6b04e3`). Three
+capabilities were adopted; the rest was duplicate or weaker.
+
+| Adopted | Why |
+|---|---|
+| **Hold queue** ([security/holds.py](security/holds.py)) | Part F requires a hold-queue entry for DELAY/VERIFY. Ours issued the verdicts but only logged them. Now durable, listable via `/holds`, resolvable via `/holds/release`. |
+| **Alerts persistence** | We had the `Alert` contract with nowhere to put one. Now stored and served at `/alerts`. Never part of a verdict. |
+| **Policy hot-reload** | Part P: "re-loaded on file change". Ours loaded once at startup. Fail-closed is preserved — a broken edit blocks everything. |
+
+**Not adopted: Member 2's `POST /execute`.** Theirs is a hold-*release* endpoint
+taking `{action_id, confirmed, force}`. Ours redeems a single-use,
+fingerprint-bound, expiring approval. M2's security package contains no
+fingerprint, no `consumed` flag and no TTL, so adopting its shape would have
+removed all three — and that gate is what the live transaction was executed
+through. The hold queue was therefore added **beside** the execution gate:
+
+> **Releasing a hold does not approve or execute anything.** It resolves the hold
+> and hands the action back for re-submission to `/evaluate`, which judges it
+> again from scratch.
+
+Also not adopted: M2's competing `aggregator`/`policy`/`identity`/`decision`
+(ours carry risk floors, reserve protection and the shared treasury semantic
+M2 lacks), its `clients.py` HTTP stubs for Members 1/3/4 (all members' code
+lives in this repo), and its split `shared/contracts/*` files (same models,
+different layout).
+
+---
+
 ## Prompt hardening is a mitigation, not a boundary
 
 ```bash

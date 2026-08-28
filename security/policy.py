@@ -31,19 +31,55 @@ log = logging.getLogger(__name__)
 class PolicyFloor:
     """Hard limits, allow/deny lists, and reserve protection."""
 
-    def __init__(self, policy: AuthorityPolicy | None = None, load_error: str | None = None) -> None:
+    def __init__(
+        self,
+        policy: AuthorityPolicy | None = None,
+        load_error: str | None = None,
+        path: str | Path | None = None,
+    ) -> None:
         self.policy = policy
         self.load_error = load_error
+        # Hot-reload support (Part P: "re-loaded on file change"). Adopted from
+        # Member 2's config_store. FAIL-CLOSED IS PRESERVED: a reload that fails
+        # to parse or validate replaces the policy with None, so the floor blocks
+        # everything until the file is repaired -- a bad edit cannot leave a
+        # stale-but-permissive policy in force.
+        self._path = Path(path) if path else None
+        self._mtime = self._current_mtime()
+
+    def _current_mtime(self) -> float:
+        try:
+            return self._path.stat().st_mtime if self._path else -1.0
+        except OSError:
+            return -1.0
+
+    def reload_if_changed(self) -> bool:
+        """Re-read the policy file if its mtime changed. Returns True if reloaded."""
+        if self._path is None:
+            return False
+        mtime = self._current_mtime()
+        if mtime == self._mtime:
+            return False
+        self._mtime = mtime
+        fresh = PolicyFloor.from_file(self._path)
+        self.policy = fresh.policy
+        self.load_error = fresh.load_error
+        if fresh.policy is None:
+            log.error("policy hot-reload FAILED (%s) -- floor is now failing closed",
+                      fresh.load_error)
+        else:
+            log.info("policy hot-reloaded from %s", self._path)
+        return True
 
     @classmethod
     def from_file(cls, path: str | Path) -> "PolicyFloor":
         try:
             payload = json.loads(Path(path).read_text(encoding="utf-8"))
-            return cls(policy=AuthorityPolicy.model_validate(payload))
+            return cls(policy=AuthorityPolicy.model_validate(payload), path=path)
         except (OSError, json.JSONDecodeError, ValidationError) as exc:
             error = f"policy config unreadable ({path}): {exc}"
             log.error("%s -- FAILING CLOSED, every action will be blocked", error)
-            return cls(policy=None, load_error=error)
+            return cls(policy=None, load_error=error, path=path)
 
     # ---------------------------------------------------------------------
 
