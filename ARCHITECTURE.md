@@ -238,6 +238,31 @@ conservatism, not a security constraint.
 
 ---
 
+## Where M3's signals enter
+
+```
+M2 feed --> agent --> proposed_action --> SECURITY LAYER
+                                              |
+        +-------------------------------------+
+        |          M3 SIGNAL PRODUCERS (inputs only)
+        |   risk/memory.py    -> MemoryMatch
+        |   risk/intent.py    -> IntentAssessment   (via agent/llm/, one provider)
+        |   risk/anomaly.py   -> BehavioralAnomaly
+        +-------------------------------------+
+                     |
+                     v
+        security/aggregator.py  -- hard overrides FIRST, then weighted sum,
+                                   then risk floors
+                     |
+                     v            verdict -> execution gate -> Safe
+```
+
+`risk/m3_adapter.py` exposes Member 3's original calling convention over these
+same engines, so M3-shaped callers work unchanged. It contains no scoring logic
+and is imported by no production module.
+
+---
+
 ## The hold queue vs the execution gate
 
 Two different mechanisms, deliberately not merged:

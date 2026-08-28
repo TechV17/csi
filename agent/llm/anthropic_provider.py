@@ -21,6 +21,7 @@ from typing import Any
 from agent.llm.base import (
     JUDGE_SYSTEM_PROMPT,
     propose_system_prompt,
+    wrap_untrusted,
     IntentContext,
     IntentJudgement,
     LLMUnavailable,
