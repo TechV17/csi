@@ -325,16 +325,37 @@ def test_a_memory_match_cannot_execute_by_itself(layer, make_action):
 
 
 def test_m3_modules_cannot_reach_the_wallet_or_executor():
-    """Structural: no risk module imports signing or execution."""
-    import subprocess
+    """Structural: no risk module IMPORTS or CALLS signing/execution machinery.
 
-    out = subprocess.run(
-        ["git", "grep", "-l", "-E",
-         r"SafeExecutor|SigningWallet|send_transaction|sign_hash|ExecutionGate",
-         "--", "risk/"],
-        capture_output=True, text=True,
-    ).stdout.strip()
-    assert out == "", f"a risk module reaches execution machinery: {out}"
+    Parses the AST rather than grepping text. An earlier text-based version
+    matched this module's own docstring ("cannot reach `SafeExecutor`") and
+    reported a violation that did not exist -- prose is not code, and a
+    security assertion that trips on its own explanation is worse than useless.
+    """
+    import ast
+    from pathlib import Path
+
+    FORBIDDEN = {
+        "SafeExecutor", "SigningWallet", "ExecutionGate",
+        "send_transaction", "sign_hash", "unsafe_sign_hash", "execute",
+    }
+    root = Path(__file__).resolve().parents[2] / "risk"
+    offenders: list[str] = []
+
+    for path in sorted(root.glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            # imported names
+            if isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    if alias.name in FORBIDDEN:
+                        offenders.append(f"{path.name}:{node.lineno} imports {alias.name}")
+            # attribute calls such as wallet.send_transaction(...)
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr in {"send_transaction", "sign_hash", "unsafe_sign_hash"}:
+                    offenders.append(f"{path.name}:{node.lineno} calls .{node.func.attr}()")
+
+    assert offenders == [], f"a risk module reaches execution machinery: {offenders}"
 
 
 def test_unknown_counterparty_is_scored_not_hard_blocked(layer):
