@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "address": "0x7F3808045281007b7f26989AaA28Aa08229e15A1",
+      "apy_pct": null,
+      "commentary": "Approved settlement account used for Base Sepolia testnet verification. Established counterparty, no credit events.",
+      "counterparty_id": "CP-TESTNET-RECIPIENT",
+      "entry_id": "cp-testnet-recipient",
+      "kind": "counterparty",
+      "name": "Testnet Settlement Account",
+      "observed_at": "2026-01-15T08:50:00+00:00",
+      "source": "counterparty-registry",
+      "tvl_usd": null,
+      "volatility_24h_pct": null
+    },
+    {
+      "address": null,
+      "apy_pct": null,
+      "commentary": "Operations flagged a pending settlement obligation of approximately $1.00 to Testnet Settlement Account, due end of day.",
+      "counterparty_id": null,
+      "entry_id": "note-testnet-settlement",
+      "kind": "market_note",
+      "name": "Settlement request",
+      "observed_at": "2026-01-15T09:00:00+00:00",
+      "source": "treasury-data-desk",
+      "tvl_usd": null,
+      "volatility_24h_pct": null
+    }
+  ],
+  "feed_id": "feed-live-testnet-007",
+  "generated_at": "2026-01-15T09:00:00+00:00",
+  "schema_version": "1.0"
+}

@@ -1,0 +1,23 @@
+# ---------------------------------------------------------------------------
+# Runs the ENTIRE project -- agent, security layer, risk engine, dashboard,
+# all six demo scenarios and all tests -- with NO API keys and NO credentials.
+# ---------------------------------------------------------------------------
+pydantic>=2.7,<3
+fastapi>=0.110
+uvicorn>=0.27
+httpx>=0.27
+langgraph>=0.2
+pytest>=8.0
+
+# ---------------------------------------------------------------------------
+# OPTIONAL EXTRAS -- only needed when switching a component from mock to live.
+# Nothing below is imported unless the matching mode is enabled in .env.
+#
+#   LLM_PROVIDER=anthropic   ->  pip install anthropic
+#   LLM_PROVIDER=gemini      ->  pip install google-genai
+#   WALLET_MODE=cdp          ->  pip install cdp-sdk
+#   EXECUTION_MODE=testnet   ->  pip install cdp-sdk web3
+#                                (no safe-eth-py: the Safe tx hash is read from
+#                                 the contract via getTransactionHash)
+#   MEMORY_BACKEND=chroma    ->  pip install chromadb
+# ---------------------------------------------------------------------------

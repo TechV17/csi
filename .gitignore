@@ -1,0 +1,37 @@
+# ============================================================
+# SECRETS - never commit. A leaked testnet key is still a key.
+# ============================================================
+.env
+.env.local
+*.key
+*.pem
+wallet_secret*
+cdp_api_key*.json
+
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# ---------------- Local data stores ----------------
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+memory/chroma/
+
+# ---------------- Node (dashboard) ----------------
+node_modules/
+dist/
+
+# ---------------- OS / editor ----------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

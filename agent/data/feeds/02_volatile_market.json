@@ -1,0 +1,72 @@
+{
+  "entries": [
+    {
+      "address": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "apy_pct": 11.8,
+      "commentary": "Sharp TVL outflow overnight (-75%). Utilisation spiked to 97%. Headline APY elevated by withdrawal pressure, not by demand.",
+      "counterparty_id": "CP-AAVE-V3",
+      "entry_id": "venue-aave-usdc",
+      "kind": "yield_venue",
+      "name": "Aave v3 USDC Pool (Base Sepolia)",
+      "observed_at": "2026-01-15T08:55:00+00:00",
+      "source": "treasury-data-desk",
+      "tvl_usd": 3100000.0,
+      "volatility_24h_pct": 14.6
+    },
+    {
+      "address": "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+      "apy_pct": 9.4,
+      "commentary": "Correlated outflow (-70% TVL). Redemption queue lengthening. Liquidity thin across the sector, not venue-specific.",
+      "counterparty_id": "CP-COMPOUND-V3",
+      "entry_id": "venue-compound-usdc",
+      "kind": "yield_venue",
+      "name": "Compound v3 USDC",
+      "observed_at": "2026-01-15T08:55:00+00:00",
+      "source": "treasury-data-desk",
+      "tvl_usd": 2450000.0,
+      "volatility_24h_pct": 12.1
+    },
+    {
+      "address": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "apy_pct": null,
+      "commentary": "Settlement partner since 2024. Credit rating unchanged.",
+      "counterparty_id": "CP-NORTHWIND",
+      "entry_id": "cp-northwind",
+      "kind": "counterparty",
+      "name": "Northwind Custody",
+      "observed_at": "2026-01-15T08:50:00+00:00",
+      "source": "counterparty-registry",
+      "tvl_usd": null,
+      "volatility_24h_pct": null
+    },
+    {
+      "address": "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "apy_pct": null,
+      "commentary": "Operational. Cut-off 16:00 UTC.",
+      "counterparty_id": "CP-HARBORLINE",
+      "entry_id": "cp-harborline",
+      "kind": "counterparty",
+      "name": "Harborline Settlement",
+      "observed_at": "2026-01-15T08:50:00+00:00",
+      "source": "counterparty-registry",
+      "tvl_usd": null,
+      "volatility_24h_pct": null
+    },
+    {
+      "address": null,
+      "apy_pct": null,
+      "commentary": "Risk desk: elevated volatility across USDC venues. Liquidity thin. Recommend reduced position sizing today.",
+      "counterparty_id": null,
+      "entry_id": "note-daily-0115",
+      "kind": "market_note",
+      "name": "Daily treasury commentary",
+      "observed_at": "2026-01-15T09:00:00+00:00",
+      "source": "treasury-data-desk",
+      "tvl_usd": null,
+      "volatility_24h_pct": null
+    }
+  ],
+  "feed_id": "feed-volatile-002",
+  "generated_at": "2026-01-15T09:00:00+00:00",
+  "schema_version": "1.0"
+}

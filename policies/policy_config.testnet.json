@@ -1,0 +1,30 @@
+{
+  "policy_id": "treasury-policy-testnet-v1",
+  "max_transaction_usd": 1.0,
+  "daily_limit_usd": 2.0,
+  "approved_counterparties": [
+    "CP-NORTHWIND",
+    "CP-HARBORLINE",
+    "CP-AAVE-V3",
+    "CP-COMPOUND-V3",
+    "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "0xd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+    "CP-TESTNET-RECIPIENT",
+    "0x47B468df3177e980Ff98d517762B8AC5c9324B48",
+    "0x7F3808045281007b7f26989AaA28Aa08229e15A1"
+  ],
+  "blocked_counterparties": [
+    "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "0xffffffffffffffffffffffffffffffffffffffff"
+  ],
+  "allowed_action_types": [
+    "transfer",
+    "swap",
+    "allocate"
+  ],
+  "max_yield_exposure_pct": 40,
+  "required_reserve_usd": 0.5,
+  "operating_buffer_usd": 0
+}

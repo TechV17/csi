@@ -1,0 +1,22 @@
+{
+  "agents": [
+    {
+      "agent_id": "treasury-agent-01",
+      "wallet_address": "0x1111111111111111111111111111111111111111",
+      "role": "treasury_agent",
+      "authorized_action_types": [
+        "transfer",
+        "swap",
+        "allocate"
+      ],
+      "active": true
+    },
+    {
+      "agent_id": "readonly-observer-01",
+      "wallet_address": null,
+      "role": "observer",
+      "authorized_action_types": [],
+      "active": true
+    }
+  ]
+}

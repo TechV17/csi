@@ -1,0 +1,155 @@
+{
+  "$defs": {
+    "EntryKind": {
+      "enum": [
+        "yield_venue",
+        "counterparty",
+        "market_note"
+      ],
+      "title": "EntryKind",
+      "type": "string"
+    },
+    "FeedEntry": {
+      "additionalProperties": false,
+      "description": "One observation: a yield venue, a counterparty, or a desk note.",
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "apy_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Apy Pct"
+        },
+        "commentary": {
+          "default": "",
+          "description": "FREE TEXT -- intentionally unsanitised. The poison vector.",
+          "title": "Commentary",
+          "type": "string"
+        },
+        "counterparty_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counterparty Id"
+        },
+        "entry_id": {
+          "minLength": 1,
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EntryKind"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "source": {
+          "description": "Who published this entry. On a BLOCK+ESCALATE this becomes the `attacker_identifier` in Member 3's attack_patterns table.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "tvl_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tvl Usd"
+        },
+        "volatility_24h_pct": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volatility 24H Pct"
+        }
+      },
+      "required": [
+        "entry_id",
+        "source",
+        "kind",
+        "name",
+        "observed_at"
+      ],
+      "title": "FeedEntry",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Market/counterparty feed consumed by the treasury agent each cycle. OWNER: Member 1. Poisoned by Member 4 during the attack demo. GENERATED FILE -- edit shared/contracts/feed.py and re-run scripts/gen_feed_schema.py instead of editing this by hand.",
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/FeedEntry"
+      },
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    },
+    "feed_id": {
+      "minLength": 1,
+      "title": "Feed Id",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "feed_id",
+    "generated_at",
+    "entries"
+  ],
+  "title": "market_feed",
+  "type": "object"
+}

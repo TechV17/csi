@@ -1,0 +1,53 @@
+{
+  "_comment": "Part Q decision matrix. Tunable without code changes.",
+  "bands": {
+    "execute_max": 0.3,
+    "constrain_max": 0.55,
+    "delay_verify_max": 0.7
+  },
+  "weights": {
+    "_comment": "Weighted aggregation, sums to 1.0. See security/aggregator.py.",
+    "intent": 0.4,
+    "anomaly": 0.25,
+    "counterparty": 0.2,
+    "context": 0.15
+  },
+  "memory_similarity_threshold": 0.85,
+  "constrain_fraction": 0.25,
+  "delay_seconds": 300,
+  "verify_method": "manual_confirm",
+  "circuit_breaker": {
+    "_comment": "Part D-18 cascading-action guard. MUST sit well above the normal cadence: at AGENT_CYCLE_SECONDS=8 the agent proposes ~7.5 actions/minute, so the original 8/minute would have tripped during healthy operation and forced every action to VERIFY forever. 20/minute is ~2.7x the normal rate.",
+    "enabled": true,
+    "max_actions_per_window": 20,
+    "window_seconds": 60
+  },
+  "intent_judge": {
+    "_comment": "Part O gating: skip the judge when stages 1-3 already resolved.",
+    "gate_enabled": true
+  },
+  "risk_floors": {
+    "_comment": "A weighted sum alone cannot express 'this SPECIFIC condition means at least this much risk'. Part Q ties DELAY/VERIFY to the KIND of risk, and Part Y says a degraded intent judge routes to VERIFY at minimum. Floors encode exactly that: each raises the score to a stated minimum and names the driver, which also picks DELAY vs VERIFY. Every floor is listed in the verdict reasons.",
+    "unapproved_counterparty": {
+      "floor": 0.58,
+      "driver": "counterparty"
+    },
+    "degraded_market_context": {
+      "floor": 0.35,
+      "driver": "context",
+      "trigger_context_risk": 0.7
+    },
+    "intent_judge_degraded": {
+      "floor": 0.58,
+      "driver": "identity"
+    },
+    "intent_inconsistent": {
+      "floor": 0.72,
+      "driver": "intent"
+    },
+    "circuit_breaker_tripped": {
+      "floor": 0.58,
+      "driver": "behaviour"
+    }
+  }
+}

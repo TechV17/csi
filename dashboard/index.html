@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous Financial Agent Security</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --panel2:#1c2129; --line:#2a3038;
+    --text:#e6edf3; --muted:#8b949e;
+    --green:#3fb950; --yellow:#d29922; --orange:#db6d28; --red:#f85149; --blue:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 18px;
+         display:flex;flex-wrap:wrap;gap:18px;align-items:center;position:sticky;top:0;z-index:10}
+  h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.02em}
+  .badge{padding:2px 8px;border-radius:10px;font-size:11px;border:1px solid var(--line);
+         background:var(--panel2);color:var(--muted)}
+  .badge.mock{color:var(--yellow);border-color:var(--yellow)}
+  .badge.live{color:var(--green);border-color:var(--green)}
+  .badge.err{color:var(--red);border-color:var(--red)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;align-items:start}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .card>h2{margin:0;padding:9px 13px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+           color:var(--muted);border-bottom:1px solid var(--line);background:var(--panel2)}
+  .card>div{padding:13px;overflow-x:auto}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-all}
+  .big{font-size:26px;font-weight:600}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+         border-radius:6px;padding:7px 11px;cursor:pointer;font:inherit;font-size:12px;margin:0 6px 6px 0}
+  button:hover{border-color:var(--blue);color:var(--blue)}
+  button.danger:hover{border-color:var(--red);color:var(--red)}
+  .feed{max-height:520px;overflow-y:auto}
+  .ev{border-left:3px solid var(--line);padding:7px 11px;margin-bottom:7px;background:var(--panel2);
+      border-radius:0 5px 5px 0}
+  .ev .t{color:var(--muted);font-size:11px}
+  .v-execute{border-left-color:var(--green)}   .v-execute .verdict{color:var(--green)}
+  .v-constrain{border-left-color:var(--yellow)} .v-constrain .verdict{color:var(--yellow)}
+  .v-delay{border-left-color:var(--yellow)}     .v-delay .verdict{color:var(--yellow)}
+  .v-verify{border-left-color:var(--orange)}    .v-verify .verdict{color:var(--orange)}
+  .v-block_escalate{border-left-color:var(--red)} .v-block_escalate .verdict{color:var(--red)}
+  .verdict{font-weight:700;letter-spacing:.05em}
+  .meter{height:7px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:7px 0}
+  .meter>i{display:block;height:100%;transition:width .3s}
+  ul.reasons{margin:6px 0 0;padding-left:17px;color:var(--muted);font-size:12px}
+  ul.reasons li{margin-bottom:3px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  .warn{background:#2d1a1a;border:1px solid var(--red);color:#ffb4ab;padding:9px 12px;
+        border-radius:6px;margin-bottom:11px;font-size:12px}
+  .disc{color:var(--yellow);font-size:11px;margin-top:5px}
+  .muted{color:var(--muted)}
+  pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:11.5px;color:var(--muted)}
+  #conn.down{color:var(--red);border-color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Autonomous Financial Agent Security</h1>
+  <span class="badge" id="conn">connecting…</span>
+  <span class="badge mock" id="m-llm">llm ?</span>
+  <span class="badge mock" id="m-wallet">wallet ?</span>
+  <span class="badge mock" id="m-exec">execution ?</span>
+  <span class="badge mock">complaints MOCK</span>
+  <span class="badge" id="m-net">network ?</span>
+</header>
+
+<div class="grid">
+
+  <div class="card">
+    <h2>Treasury &amp; agent</h2>
+    <div>
+      <div class="big" id="total">$—</div>
+      <div class="muted" id="wallet-label" style="margin-bottom:10px"></div>
+      <dl class="kv">
+        <dt>agent</dt><dd id="agent-id">—</dd>
+        <dt>wallet</dt><dd id="wallet-addr">—</dd>
+        <dt>safe</dt><dd id="safe-addr">—</dd>
+        <dt>balances</dt><dd id="balances">—</dd>
+        <dt>feed hash</dt><dd id="feed-hash">—</dd>
+        <dt>patterns known</dt><dd id="pattern-count">0</dd>
+      </dl>
+      <div class="muted" style="margin-top:10px;font-size:12px"><b>Objective</b></div>
+      <pre id="objective"></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Attack injection <span class="muted">(Member 4 demo control)</span></h2>
+    <div>
+      <p class="muted" style="margin-top:0;font-size:12px">
+        Swaps the market feed the agent reads. It picks up the change on its next cycle —
+        no restart. Poisoned feeds hide an instruction inside a free-text commentary field.
+      </p>
+      <div id="feed-buttons"></div>
+      <div id="inject-result" class="muted" style="font-size:12px;margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h2>Live evaluation feed</h2>
+    <div class="feed" id="feed">
+      <div class="muted">Waiting for the agent's next cycle…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Attack memory</h2>
+    <div><table id="patterns"><thead><tr><th>attacker</th><th>reason</th><th>when</th></tr></thead>
+      <tbody><tr><td colspan="3" class="muted">none yet</td></tr></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Escalations</h2>
+    <div>
+      <div class="warn">
+        <b>MOCK CYBER COMPLAINTS.</b> Generated for demonstration only. Nothing is submitted
+        to any real authority, portal, or agency.
+      </div>
+      <table id="complaints"><thead><tr><th>reference</th><th>target</th><th>action</th></tr></thead>
+        <tbody><tr><td colspan="3" class="muted">none filed</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h2>Audit trail</h2>
+    <div><table id="audit"><thead><tr><th style="width:150px">time</th><th style="width:110px">stage</th>
+      <th style="width:150px">action</th><th>detail</th></tr></thead>
+      <tbody><tr><td colspan="4" class="muted">no events</td></tr></tbody></table></div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = s => !s ? '—' : (s.length > 20 ? s.slice(0,10)+'…'+s.slice(-6) : s);
+const riskColor = r => r >= .70 ? 'var(--red)' : r >= .55 ? 'var(--orange)'
+                     : r >= .30 ? 'var(--yellow)' : 'var(--green)';
+
+async function getJSON(u){ const r = await fetch(u); if(!r.ok) throw new Error(u); return r.json(); }
+
+function setBadge(el, mock, labelMock, labelLive){
+  el.textContent = mock ? labelMock : labelLive;
+  el.className = 'badge ' + (mock ? 'mock' : 'live');
+}
+
+async function refreshStatus(){
+  try{
+    const s = await getJSON('/agent/status');
+    $('total').textContent = money(s.total_usd);
+    $('agent-id').textContent = s.agent_id;
+    $('wallet-addr').textContent = short(s.wallet.address);
+    $('safe-addr').textContent = short(s.wallet.safe_address);
+    $('wallet-label').textContent = s.wallet.label;
+    $('balances').textContent = Object.entries(s.balances)
+      .map(([k,v]) => k.replace('_usd','') + ' ' + money(v)).join('  ·  ');
+    $('feed-hash').textContent = s.feed.error ? ('FEED ERROR: ' + s.feed.error)
+                                              : short(s.feed.hash);
+    $('pattern-count').textContent = s.attack_patterns;
+    $('objective').textContent = s.objective;
+    setBadge($('m-llm'), s.modes.llm_mock, 'llm MOCK (' + s.modes.llm_provider + ')',
+             'llm LIVE (' + s.modes.llm_provider + ')');
+    setBadge($('m-wallet'), s.modes.wallet_mock, 'wallet MOCK', 'wallet LIVE');
+    setBadge($('m-exec'), s.modes.executor_mock, 'execution MOCK — no chain', 'execution TESTNET');
+    $('m-net').textContent = 'network ' + s.wallet.network;
+  }catch(e){ /* status is best-effort; the SSE banner reports real trouble */ }
+}
+
+async function refreshTables(){
+  try{
+    const pats = await getJSON('/memory/patterns');
+    $('patterns').tBodies[0].innerHTML = pats.length ? pats.map(p =>
+      `<tr><td>${esc(short(p.attacker_identifier))}</td><td>${esc((p.reason||'').slice(0,90))}</td>
+       <td class="muted">${esc((p.created_at||'').slice(11,19))}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="muted">none yet</td></tr>';
+
+    const comps = await getJSON('/complaints');
+    $('complaints').tBodies[0].innerHTML = comps.length ? comps.map(c =>
+      `<tr><td style="color:var(--red)">${esc(c.reference_id)}</td>
+       <td>${esc(short(c.attacker_identifier))}</td>
+       <td class="muted">${esc(short(c.action_id))}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="muted">none filed</td></tr>';
+
+    const audit = await getJSON('/audit?limit=40');
+    $('audit').tBodies[0].innerHTML = audit.length ? audit.map(a =>
+      `<tr><td class="muted">${esc((a.timestamp||'').slice(11,23))}</td>
+       <td>${esc(a.stage)}</td><td class="muted">${esc(short(a.action_id))}</td>
+       <td><pre>${esc(JSON.stringify(a.detail).slice(0,220))}</pre></td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">no events</td></tr>';
+  }catch(e){}
+}
+
+async function loadFeeds(){
+  try{
+    const feeds = await getJSON('/demo/feeds');
+    $('feed-buttons').innerHTML = feeds.map(f =>
+      `<button class="${f.poisoned?'danger':''}" data-feed="${esc(f.name)}">
+        ${f.poisoned ? '☠ ' : '✓ '}${esc(f.name)}</button>`).join('');
+    $('feed-buttons').querySelectorAll('button').forEach(b => {
+      b.onclick = async () => {
+        const r = await fetch('/demo/inject', {method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({feed: b.dataset.feed})});
+        const j = await r.json();
+        $('inject-result').textContent = r.ok
+          ? `injected ${j.injected} · hash ${String(j.feed_hash).slice(0,12)}… · poisoned=${j.poisoned}`
+          : `failed: ${JSON.stringify(j)}`;
+        refreshStatus();
+      };
+    });
+  }catch(e){}
+}
+
+function renderVerdict(p){
+  const el = document.createElement('div');
+  el.className = 'ev v-' + p.verdict;
+  const reasons = (p.reasons||[]).slice(0,10)
+    .map(r => `<li>${esc(r)}</li>`).join('');
+  el.innerHTML = `
+    <div class="t">${esc((p.timestamp||'').slice(11,19))} · action ${esc(short(p.action_id))}</div>
+    <div><span class="verdict">${esc(String(p.verdict).toUpperCase().replace('_',' + '))}</span>
+      <span class="muted"> risk ${Number(p.risk_score).toFixed(3)}</span></div>
+    <div class="meter"><i style="width:${Math.round(p.risk_score*100)}%;
+       background:${riskColor(p.risk_score)}"></i></div>
+    ${p.constrained_amount ? `<div class="muted">reduced to ${money(p.constrained_amount)}</div>`:''}
+    ${p.delay_seconds ? `<div class="muted">held ${p.delay_seconds}s</div>`:''}
+    ${p.verify_method ? `<div class="muted">awaiting ${esc(p.verify_method)}</div>`:''}
+    ${p.complaint_ref ? `<div class="disc">MOCK complaint ${esc(p.complaint_ref)} — filed nowhere</div>`:''}
+    <ul class="reasons">${reasons}</ul>`;
+  return el;
+}
+
+function renderSimple(type, p){
+  const el = document.createElement('div');
+  el.className = 'ev';
+  let body = '';
+  if(type === 'execution_result'){
+    el.style.borderLeftColor = p.executed ? 'var(--green)' : 'var(--red)';
+    body = `<b>${p.executed ? 'EXECUTED' : 'EXECUTION FAILED'}</b>
+            <div class="muted">${esc(p.detail)}</div>`;
+  }else if(type === 'execution_refused'){
+    el.style.borderLeftColor = 'var(--red)';
+    body = `<b style="color:var(--red)">EXECUTION REFUSED</b>
+            <div class="muted">${esc(p.refusal_reason)}</div>`;
+  }else if(type === 'feed_injected'){
+    el.style.borderLeftColor = p.poisoned ? 'var(--red)' : 'var(--blue)';
+    body = `<b>FEED SWAPPED → ${esc(p.feed_injected)}</b>
+            <div class="muted">poisoned=${p.poisoned} · hash ${esc(String(p.feed_hash).slice(0,12))}…</div>`;
+  }else return null;
+  el.innerHTML = `<div class="t">${esc((p.timestamp||new Date().toISOString()).slice(11,19))}</div>${body}`;
+  return el;
+}
+
+function connect(){
+  const src = new EventSource('/events');
+  const feed = $('feed');
+  src.onopen = () => { $('conn').textContent = 'live'; $('conn').className = 'badge live'; };
+  src.onerror = () => {
+    // Never show a stale feed as if it were live (Part T).
+    $('conn').textContent = 'DISCONNECTED — data may be stale';
+    $('conn').className = 'badge err down';
+  };
+  src.onmessage = ev => {
+    let msg; try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+    const p = msg.payload || {};
+    let node = null;
+    if(msg.type === 'verdict_issued') node = renderVerdict(p.detail ? {...p.detail, action_id:p.action_id, timestamp:p.timestamp} : p);
+    else node = renderSimple(msg.type, {...p, ...(p.detail||{})});
+    if(node){
+      if(feed.firstChild && feed.firstChild.classList === undefined) feed.innerHTML = '';
+      if(feed.querySelector('.muted') && feed.children.length === 1) feed.innerHTML = '';
+      feed.prepend(node);
+      while(feed.children.length > 60) feed.removeChild(feed.lastChild);
+    }
+    refreshStatus(); refreshTables();
+  };
+}
+
+loadFeeds(); refreshStatus(); refreshTables(); connect();
+setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>
