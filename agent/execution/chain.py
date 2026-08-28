@@ -1,7 +1,7 @@
 """Base Sepolia chain helpers: RPC, ERC-20 and Safe encoding.
 
-Shared by the preflight check, the Stage-2 diagnostic and `SafeExecutor`, so the
-testnet guard and the amount conversion exist in exactly one place.
+Shared by the preflight check, the Safe deployment script and `SafeExecutor`,
+so the testnet guard and the amount conversion exist in exactly one place.
 
 WHY NO `safe-eth-py`
 --------------------

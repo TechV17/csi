@@ -139,7 +139,8 @@ class Settings:
     #: `scripts/check_testnet.py` (symbol must be USDC, decimals must be 6) --
     #: never trusted just because it is the default.
     usdc_contract_address: str
-    #: Amount the Stage-2 diagnostic sends. Deliberately tiny.
+    #: Amount used for a live testnet transfer. Deliberately tiny; capped by
+    #: `max_live_transfer_usd` regardless.
     live_transfer_usd: float
     #: HARD CAP on any live on-chain transfer. The demo scenarios move
     #: $50k-$620k in simulation; those figures must never be attempted against a
