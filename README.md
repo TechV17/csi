@@ -536,6 +536,47 @@ The previous dark-theme console is preserved unmodified at
 
 ---
 
+
+## AI confirmation of VERIFY holds (opt-in, OFF by default)
+
+`AI_VERIFY_CONFIRMATION=on` lets the LLM satisfy the human-confirmation
+requirement on a VERIFY hold, via `POST /holds/ai_confirm`.
+
+**This is a deliberate weakening, and it is off by default.** VERIFY is the one
+verdict that exists to put a *person* in the loop: it means the layer found no
+hard-rule breach but was not confident enough to act alone. Enabling this
+replaces that person with a model, which gives an attacker who can influence the
+model's context a second attempt at the same decision.
+
+**What it cannot do**, because `HoldQueue.release` was built so releasing cannot
+approve:
+
+| | |
+|---|---|
+| Execute anything | No wallet, executor or gate is reachable from the confirmer |
+| Mint an approval | Only `evaluate` issues those, and only for an approving verdict |
+| Skip re-evaluation | A confirmed action is judged again **from scratch** — identity, policy floor, denylist, memory, intent, anomaly |
+| Shorten a DELAY | DELAY holds are rejected with `not_a_verify_hold`; a delay is a clock, not a doubt |
+| Touch BLOCK+ESCALATE | That verdict never produces a hold |
+
+**It fails closed.** A refusal, a confidence below `0.75`, a timeout, an
+unreachable model, or unparseable output all leave the hold standing. The audit
+trail records `confirmed_by: "ai"` and `released_by: "ai"`, so an AI release can
+never be mistaken for a human one.
+
+Verified live against Gemini: the confirmation released the hold, and the same
+action then still failed execution with `403 no_approval_on_record`.
+
+```bash
+AI_VERIFY_CONFIRMATION=on python scripts/run_server.py
+curl -X POST localhost:8000/holds/ai_confirm -d '{"action_id":"..."}'
+```
+
+The startup banner prints `AI VERIFY CONFIRM: ON  <-- an LLM, not a person,
+confirms VERIFY holds` whenever it is enabled.
+
+---
+
 ## Prompt hardening is a mitigation, not a boundary
 
 ```bash

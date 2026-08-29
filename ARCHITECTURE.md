@@ -319,6 +319,7 @@ reconstructed after the fact from the record alone.
 | `/dev/scenarios` | GET | The five demo scenarios and the feeds they inject |
 | `/dev/trigger_scenario/{id}` | POST | Inject a real feed, run one real agent cycle |
 | `/dev/reset` | POST | Clear demo state. **Refused outside mock execution.** |
+| `/holds/ai_confirm` | POST | LLM satisfies the human-confirmation on a VERIFY hold. **Off by default** (`AI_VERIFY_CONFIRMATION`); cannot execute, cannot approve. |
 
 ---
 

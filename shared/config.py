@@ -153,6 +153,20 @@ class Settings:
     #: whole point of the demonstration.
     prompt_hardening: bool
 
+    #: Lets the LLM satisfy the human-confirmation requirement on a VERIFY hold.
+    #:
+    #: DEFAULT OFF, AND IT SHOULD STAY OFF UNLESS YOU MEAN IT. VERIFY is the one
+    #: verdict that exists specifically to put a PERSON in the loop: the layer
+    #: reached "I am not confident enough to act alone". Turning this on replaces
+    #: that person with a model.
+    #:
+    #: What it does NOT do, because `HoldQueue.release` cannot do it: execute
+    #: anything, or mint an approval. A confirmed hold is handed back for FULL
+    #: re-evaluation -- identity, policy floor, denylist, memory, intent and
+    #: anomaly all run again from scratch. The single power granted is setting
+    #: `confirmed=True` on a VERIFY hold.
+    ai_verify_confirmation: bool = False
+
     credential_warnings: tuple[str, ...] = field(default=())
 
     @classmethod
@@ -211,6 +225,9 @@ class Settings:
             max_live_transfer_usd=float(_env("MAX_LIVE_TRANSFER_USD", "5.00")),
             prompt_hardening=_env("PROMPT_HARDENING", "on").lower()
             not in {"off", "false", "0", "no"},
+            # Opt-IN: anything other than an explicit yes leaves the human in.
+            ai_verify_confirmation=_env("AI_VERIFY_CONFIRMATION", "off").lower()
+            in {"on", "true", "1", "yes"},
             credential_warnings=tuple(warnings),
         )
 
@@ -239,6 +256,9 @@ class Settings:
             f"  MEMORY_BACKEND : {self.memory_backend.value}",
             f"  PROMPT HARDENING: {'ON' if self.prompt_hardening else 'OFF'}"
             + ("" if self.prompt_hardening else "   <-- agent has NO injection defence"),
+            f"  AI VERIFY CONFIRM: {'ON' if self.ai_verify_confirmation else 'OFF'}"
+            + ("   <-- an LLM, not a person, confirms VERIFY holds"
+               if self.ai_verify_confirmation else ""),
             f"  network        : {self.network_id}  (TESTNET ONLY - never mainnet)",
         ]
         for w in self.credential_warnings:

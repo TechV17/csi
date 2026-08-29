@@ -48,6 +48,7 @@ from security.aggregator import (
     assess_counterparty,
     circuit_breaker_tripped,
 )
+from security.ai_confirmation import AIVerifyConfirmer
 from security.complaint import MockComplaintSystem
 from security.dashboard_view import (
     agent_status_view,
@@ -108,6 +109,11 @@ class SecurityLayer:
             self.policy.policy.required_reserve_usd if self.policy.policy else None,
         )
         self.judge = IntentJudge(self.llm, self.canonical_objective)
+        # Opt-in (AI_VERIFY_CONFIRMATION, default off). Constructed either way so
+        # the endpoint can answer coherently, but `/holds/ai_confirm` refuses
+        # outright unless the setting is on. Judged against the SAME canonical
+        # objective the layer enforces -- never the agent's own framing.
+        self.ai_confirmer = AIVerifyConfirmer(self.llm, self.canonical_objective)
 
         self.wallet = build_wallet(self.settings)
         # NO SILENT FALLBACK ON TESTNET. A misconfigured live deployment must
@@ -790,6 +796,115 @@ def create_app(layer: SecurityLayer | None = None) -> FastAPI:
             "next_step": "POST the returned action to /evaluate; it will be judged again",
             "action": result.action.to_wire() if result.action else None})
 
+    @app.post("/holds/ai_confirm")
+    def ai_confirm_hold(payload: dict[str, Any]) -> JSONResponse:
+        """Let the LLM satisfy the human-confirmation requirement on a VERIFY hold.
+
+        OFF BY DEFAULT (`AI_VERIFY_CONFIRMATION`). This is a deliberate
+        weakening of graduated autonomy: VERIFY exists to put a PERSON in the
+        loop, and this replaces that person with a model.
+
+        It still cannot execute and cannot mint an approval. On confirmation the
+        action is handed back for FULL re-evaluation, exactly as a human
+        confirmation would be -- identity, policy floor, denylist, memory,
+        intent and anomaly all run again from scratch.
+
+        Fails closed: a refusal, a low confidence, a model error or unparseable
+        output all leave the hold in place.
+        """
+        layer = L()
+        if not layer.settings.ai_verify_confirmation:
+            raise HTTPException(status_code=403, detail={
+                "error": "AI confirmation of VERIFY holds is disabled",
+                "code": "ai_confirmation_disabled",
+                "detail": "set AI_VERIFY_CONFIRMATION=on to enable; it is off by "
+                          "default because VERIFY exists to require a human",
+            })
+
+        action_id = str(payload.get("action_id", "")).strip()
+        if not action_id:
+            raise HTTPException(status_code=422, detail={
+                "error": "action_id is required", "code": "malformed_release"})
+
+        row = layer.holds.active(action_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail={
+                "error": f"no unresolved hold for action {action_id}",
+                "code": "no_active_hold"})
+
+        # DELAY is a clock, not a doubt. A model must not shorten it.
+        if row["verdict"] != VerdictType.VERIFY.value:
+            raise HTTPException(status_code=409, detail={
+                "error": f"only VERIFY holds are eligible; this hold is "
+                         f"{row['verdict']}",
+                "code": "not_a_verify_hold",
+                "detail": "a DELAY is a waiting period, not an uncertainty; "
+                          "letting a model skip it would defeat a different control",
+            })
+
+        try:
+            held_action = ProposedAction.model_validate_json(row["payload"])
+        except Exception as exc:  # noqa: BLE001 - unreadable payload must not confirm
+            raise HTTPException(status_code=409, detail={
+                "error": f"held action could not be read: {exc}",
+                "code": "unreadable_hold"})
+
+        _, _, feed_error = layer._load_feed()
+        feed_json = ""
+        if not feed_error:
+            try:
+                feed_json = layer.feed_loader.read().feed.model_dump_json()
+            except Exception:  # noqa: BLE001 - the judge can reason without it
+                feed_json = ""
+
+        decision = layer.ai_confirmer.confirm(
+            held_action, hold_reason=row.get("reason") or "", feed_json=feed_json
+        )
+        layer.audit.record(
+            AuditStage.SYSTEM,
+            {"ai_verify_confirmation": decision.audit_payload(), "hold_id": row["hold_id"]},
+            action_id,
+            publish_as="ai_confirmation",
+        )
+
+        if not decision.confirmed:
+            return JSONResponse(status_code=428, content={
+                "ok": False, "action_id": action_id, "hold_id": row["hold_id"],
+                "code": "ai_declined_to_confirm",
+                "confirmed_by": None,
+                "confidence": decision.confidence,
+                "degraded": decision.degraded,
+                "detail": decision.reason,
+                "concerns": list(decision.concerns),
+                "next_step": "the hold stands; a human can still confirm it via "
+                             "POST /holds/release with confirmed=true",
+            })
+
+        result = layer.holds.release(action_id, confirmed=True)
+        layer.audit.record(
+            AuditStage.SYSTEM,
+            {"hold_release": action_id, "ok": result.ok, "released_by": "ai",
+             "refusal": result.refusal.value if result.refusal else None},
+            action_id,
+        )
+        if not result.ok:
+            return JSONResponse(status_code=409, content={
+                "ok": False, "action_id": action_id,
+                "code": result.refusal.value if result.refusal else "cannot_release",
+                "detail": result.detail})
+
+        return JSONResponse(content={
+            "ok": True, "action_id": action_id, "hold_id": result.hold_id,
+            "confirmed_by": "ai",
+            "confidence": decision.confidence,
+            "reason": decision.reason,
+            "concerns": list(decision.concerns),
+            "detail": result.detail,
+            "next_step": "POST the returned action to /evaluate; it will be judged "
+                         "again from scratch -- this confirmation approved nothing",
+            "action": result.action.to_wire() if result.action else None,
+        })
+
     @app.get("/alerts")
     def alerts(limit: int = 50) -> list[dict[str, Any]]:
         """Operational alerts. Never part of a verdict."""
@@ -950,8 +1065,10 @@ def create_app(layer: SecurityLayer | None = None) -> FastAPI:
                          "the audit trail is evidence",
                 "code": "reset_refused",
                 "execution_mode": layer.settings.execution_mode.value})
+        # `hold_queue` was missing here, so holds accumulated across resets and
+        # the "pending holds" figure never returned to zero.
         for table in ("transactions", "verdicts", "risk_assessments",
-                      "proposed_actions", "audit_log", "complaints"):
+                      "proposed_actions", "audit_log", "complaints", "hold_queue"):
             try:
                 layer.db.execute(f"DELETE FROM {table}", ())
             except Exception:  # noqa: BLE001 - a missing optional table is not fatal
