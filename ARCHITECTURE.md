@@ -314,11 +314,6 @@ reconstructed after the fact from the record alone.
 | `/events` | GET | SSE stream for the dashboard |
 | `/demo/feeds`, `/demo/inject` | GET, POST | Attack injection controls |
 | `/health`, `/dashboard`, `/docs` | GET | Health, UI, OpenAPI |
-| `/dev/verdict_events` | GET | Recent evaluations, flattened for M4's dashboard |
-| `/dev/agent_status` | GET | `status()` flattened for M4's dashboard |
-| `/dev/scenarios` | GET | The five demo scenarios and the feeds they inject |
-| `/dev/trigger_scenario/{id}` | POST | Inject a real feed, run one real agent cycle |
-| `/dev/reset` | POST | Clear demo state. **Refused outside mock execution.** |
 
 ---
 

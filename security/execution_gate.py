@@ -127,16 +127,3 @@ class ExecutionGate:
     def pending_count(self) -> int:
         with self._lock:
             return sum(1 for r in self._records.values() if not r.consumed and not r.is_expired())
-
-    def clear(self) -> int:
-        """Discard every outstanding approval. Returns how many were dropped.
-
-        SAFE BY CONSTRUCTION: this only ever REMOVES approvals. An action whose
-        approval is discarded can no longer be executed until it is evaluated
-        and approved again, so the worst outcome is a refused execution -- never
-        an unapproved one. Used by the demo reset control.
-        """
-        with self._lock:
-            dropped = len(self._records)
-            self._records.clear()
-        return dropped
