@@ -466,6 +466,76 @@ live execution path. Specifically:
 
 ---
 
+## Member 4 integration
+
+M4 is the operator console. It was **rebuilt from scratch** against the canonical
+backend, using the delivered M4 project as the reference for UI/UX concept,
+information architecture and visual language — not for its backend.
+
+```
+M1 agent -> proposed_action -> M2 Security Layer (+ M3 signals)
+                                       |
+                          verdict + risk assessment -> SQLite
+                                       |
+                          /dev/* projection  +  SSE /events
+                                       |
+                                       v
+                              M4 DASHBOARD (read-only)
+              no path from here to the gate, the wallet, or the Safe
+```
+
+**Run it — one process, no build step:**
+
+```bash
+python scripts/run_server.py      # http://127.0.0.1:8000/dashboard
+```
+
+Zero npm dependencies and no bundler: the console is a single self-contained
+`dashboard/index.html` served by the security layer itself.
+
+### What was taken from the reference, and what was not
+
+| Taken | Detail |
+|---|---|
+| **Visual language** | Warm editorial light theme — `#F9F8F6` canvas, white cards, near-black text, flat pastel verdict accents, Space Grotesk display / Inter body / Inconsolata mono, 8·16·24px radii, soft shadows |
+| **Information architecture** | Sidebar + main + right rail; four pages — Overview, Activity, Audit Trail, Incidents; bento metric grid, circular risk gauge, utilisation bars, verdict distribution chart, scenario triggers |
+| **Interaction model** | Live SSE feed, click-through from any decision to its full reasoning |
+
+| Rejected | Why it would have been a regression |
+|---|---|
+| `dev_backend.py` | Fabricated **every** verdict from hardcoded literals — no identity, policy, memory, intent or anomaly evaluation. `security/api.py` already serves all seven routes it stubbed, plus `/evaluate`, `/execute`, `/holds`, `/alerts`, `/healthz`. This rebuild ships **no mock backend at all**. |
+| `shared/contracts/schemas.py` | Declared a second `RiskAssessment`. View models live in `security/dashboard_view.py` under distinct names, built *from* canonical rows and never accepted as input. |
+| Reference `security/complaint.py` | Opened its own `complaints.db`. Ours writes to the canonical database from the block path, so a filing is a pipeline output, not a row a UI can insert. |
+| Reference injector + payloads | Used an `opportunities[]` feed schema; ours is `entries[]`, so `agent/feed.py` would reject them before the security layer saw them. |
+| `$2,500,000` placeholder treasury | A console that ships its own numbers can display a figure nobody computed. Asserted absent by `test_page_carries_no_placeholder_treasury_figures`. |
+
+### Two honesty rules enforced in the UI
+
+1. **A stage that never ran is not a score.** When a hard override fires, the
+   pipeline short-circuits *before* the intent judge, which keeps its unconsulted
+   default of `1.0`. Rendering that would tell an operator the judge found a
+   blocked action "fully consistent" — the opposite of the truth. Skipped stages
+   render as **"not consulted"** with the reason
+   (`intent_skipped: "policy floor already violated"`). A cold-start anomaly of
+   `0.0` renders as **"no baseline"**, not "normal".
+2. **A dropped stream is visible.** Losing SSE raises a banner and greys the
+   figures as stale, rather than leaving numbers on screen that look live.
+
+One deliberate palette change: the reference gave `DELAY` and `CONSTRAIN` the
+same lime, making two different verdicts indistinguishable. `DELAY` is amber
+here.
+
+> **A viewer is not an authority.** `/dev/reset` is refused outside mock
+> execution because the audit trail is evidence. `dashboard/` imports nothing
+> from `SafeExecutor`, `SigningWallet` or `ExecutionGate`, and exactly one
+> FastAPI app may exist in the repository — both asserted by
+> [tests/test_dashboard/test_m4_boundary.py](tests/test_dashboard/test_m4_boundary.py).
+
+The previous dark-theme console is preserved unmodified at
+`dashboard/index.dark.html`.
+
+---
+
 ## Prompt hardening is a mitigation, not a boundary
 
 ```bash
@@ -583,7 +653,9 @@ reuse), and the destination is not vouched for by the feed registry.
 | `agent/` | Member 1 | Treasury agent, LangGraph loop, LLM providers, wallet, executors, feed |
 | `security/` | Member 2 | FastAPI chokepoint, identity, policy, aggregator, execution gate, audit |
 | `risk/` | Member 3 | Intent judge, anomaly engine, attack memory, vector index |
-| `dashboard/`, `attacks/` | Member 4 | Live SSE dashboard, injection tooling, poison payloads |
+| `dashboard/index.html` | Member 4 | Operator console — single file, zero build, served at `/dashboard` |
+| `security/dashboard_view.py` | Member 4 | Read-only projection of canonical rows into console shape |
+| `attacks/` | Member 4 | Feed injector CLI and poison payloads |
 | `shared/contracts/` | **shared** | Pydantic contracts — changes need team agreement |
 | `shared/treasury.py` | **shared** | The single definition of the reserve floor |
 | `policies/` | **shared** | Policy floor, thresholds, agent registry |

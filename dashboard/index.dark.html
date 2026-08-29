@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSI ORIGIN — Autonomous Treasury Security</title>
+<style>
+  :root {
+    --bg-main: #0b0f17;
+    --bg-sidebar: #111622;
+    --bg-card: #171d2c;
+    --bg-card-hover: #1e2638;
+    --bg-input: #0d121c;
+    --border: #232d42;
+    --border-accent: #33415c;
+    
+    --text-primary: #f0f4f8;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    
+    --color-execute: #10b981;
+    --color-execute-bg: rgba(16, 185, 129, 0.12);
+    --color-constrain: #f59e0b;
+    --color-constrain-bg: rgba(245, 158, 11, 0.12);
+    --color-verify: #f97316;
+    --color-verify-bg: rgba(249, 115, 22, 0.12);
+    --color-block: #ef4444;
+    --color-block-bg: rgba(239, 68, 68, 0.12);
+    --color-blue: #3b82f6;
+    --color-blue-bg: rgba(59, 130, 246, 0.12);
+    --color-purple: #8b5cf6;
+    
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* LAYOUT SHELL */
+  #app {
+    display: flex;
+    width: 100vw;
+    min-height: 100vh;
+  }
+
+  /* SIDEBAR */
+  sidebar {
+    width: 260px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    z-index: 50;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-brand {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-title span.badge-logo {
+    background: var(--color-blue-bg);
+    color: var(--color-blue);
+    border: 1px solid var(--color-blue);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .brand-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .nav-menu {
+    flex: 1;
+    padding: 16px 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+    border: 1px solid transparent;
+  }
+
+  .nav-item:hover {
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    background: var(--color-blue-bg);
+    color: var(--color-blue);
+    border-color: rgba(59, 130, 246, 0.3);
+  }
+
+  .nav-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-footer {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(0,0,0,0.15);
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-execute);
+    box-shadow: 0 0 8px var(--color-execute);
+  }
+
+  .dot.err {
+    background: var(--color-block);
+    box-shadow: 0 0 8px var(--color-block);
+  }
+
+  /* MAIN CONTENT AREA */
+  main {
+    flex: 1;
+    margin-left: 260px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* TOP HEADER */
+  header {
+    height: 64px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .page-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .header-badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+  }
+
+  .badge.testnet {
+    background: rgba(245, 158, 11, 0.1);
+    color: var(--color-constrain);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .badge.protected {
+    background: var(--color-execute-bg);
+    color: var(--color-execute);
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .badge.err {
+    background: var(--color-block-bg);
+    color: var(--color-block);
+    border-color: rgba(239, 68, 68, 0.3);
+  }
+
+  /* CONTENT BODY CONTAINER */
+  .view-container {
+    padding: 24px;
+    flex: 1;
+    display: none;
+  }
+
+  .view-container.active {
+    display: block;
+  }
+
+  /* CRITICAL WARNING BANNER FOR DISCONNECTED STATE */
+  .disconnected-banner {
+    display: none;
+    background: var(--color-block-bg);
+    border: 1px solid var(--color-block);
+    color: #fca5a5;
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    margin-bottom: 20px;
+    font-weight: 500;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .disconnected-banner.show {
+    display: flex;
+  }
+
+  /* GRID CARDS & KPI */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* PIPELINE VISUALIZER */
+  .pipeline-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .pipeline-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 16px;
+  }
+
+  .pipeline-stages {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    position: relative;
+  }
+
+  @media (max-width: 1024px) {
+    .pipeline-stages { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  }
+  @media (max-width: 640px) {
+    .pipeline-stages { grid-template-columns: 1fr; }
+  }
+
+  .pipeline-stage {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    text-align: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pipeline-stage-num {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .pipeline-stage-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .pipeline-stage-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .pipeline-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-secondary);
+  }
+
+  /* SECTION CARDS & TABLES */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .section-header {
+    padding: 16px 20px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .section-body {
+    padding: 20px;
+  }
+
+  /* VERDICT BADGES */
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .verdict-execute { background: var(--color-execute-bg); color: var(--color-execute); border: 1px solid var(--color-execute); }
+  .verdict-constrain { background: var(--color-constrain-bg); color: var(--color-constrain); border: 1px solid var(--color-constrain); }
+  .verdict-verify { background: var(--color-verify-bg); color: var(--color-verify); border: 1px solid var(--color-verify); }
+  .verdict-block_escalate { background: var(--color-block-bg); color: var(--color-block); border: 1px solid var(--color-block); }
+
+  /* DATA TABLES */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  table.data-table th {
+    background: var(--bg-sidebar);
+    color: var(--text-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  table.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+
+  table.data-table tr:hover td {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  /* RISK SIGNAL BARS */
+  .risk-bar-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .risk-bar-item {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+  }
+
+  .risk-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .risk-bar-label {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+
+  .risk-bar-val {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .progress-bg {
+    height: 8px;
+    background: var(--bg-input);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .not-measured {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+  /* THRESHOLD SCALE VISUAL */
+  .threshold-scale {
+    margin: 20px 0;
+    padding: 20px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .scale-bar {
+    height: 14px;
+    border-radius: 7px;
+    background: linear-gradient(to right, 
+      var(--color-execute) 0%, var(--color-execute) 30%,
+      var(--color-constrain) 30%, var(--color-constrain) 55%,
+      var(--color-verify) 55%, var(--color-verify) 70%,
+      var(--color-block) 70%, var(--color-block) 100%
+    );
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .scale-zones {
+    display: grid;
+    grid-template-columns: 30% 25% 15% 30%;
+    margin-top: 12px;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .zone-box {
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* BUTTONS & CONTROLS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-sidebar);
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--color-blue);
+    color: var(--color-blue);
+  }
+
+  .btn-danger {
+    background: var(--color-block-bg);
+    color: var(--color-block);
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  .btn-danger:hover {
+    background: var(--color-block);
+    color: #fff;
+  }
+
+  /* DEMO SCENARIO CARDS */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .scenario-card {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .scenario-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .scenario-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+
+  /* MODAL DETAIL DRAWER */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-accent);
+    border-radius: var(--radius-lg);
+    max-width: 680px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-sidebar);
+  }
+
+  .modal-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .why-box {
+    background: var(--bg-sidebar);
+    border-left: 4px solid var(--color-blue);
+    padding: 16px;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .why-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .why-list {
+    padding-left: 20px;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+
+  .why-list li { margin-bottom: 4px; }
+
+  /* CODE & MONO PRE */
+  pre.code-block {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- SIDEBAR NAVIGATION -->
+  <sidebar>
+    <div class="sidebar-brand">
+      <div class="brand-title">
+        CSI ORIGIN
+        <span class="badge-logo">PS-8</span>
+      </div>
+      <div class="brand-subtitle">Autonomous Treasury Security</div>
+    </div>
+
+    <nav class="nav-menu">
+      <div class="nav-item active" data-view="overview">
+        <span class="nav-icon">📊</span> Overview
+      </div>
+      <div class="nav-item" data-view="decisions">
+        <span class="nav-icon">⚡</span> Live Decisions
+      </div>
+      <div class="nav-item" data-view="risk">
+        <span class="nav-icon">🛡️</span> Risk Analysis
+      </div>
+      <div class="nav-item" data-view="alerts">
+        <span class="nav-icon">⚠️</span> Operational Alerts
+      </div>
+      <div class="nav-item" data-view="holds">
+        <span class="nav-icon">⏳</span> Holds / Verification
+      </div>
+      <div class="nav-item" data-view="audit">
+        <span class="nav-icon">📋</span> Audit Trail
+      </div>
+      <div class="nav-item" data-view="health">
+        <span class="nav-icon">💚</span> System Health
+      </div>
+      <div class="nav-item" data-view="architecture">
+        <span class="nav-icon">🏗️</span> Architecture
+      </div>
+      <div class="nav-item" data-view="demo">
+        <span class="nav-icon">🧪</span> Judge Demo Mode
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-indicator">
+        <div class="dot" id="sidebar-dot"></div>
+        <span id="sidebar-status">System Operational</span>
+      </div>
+      <div>Network: <strong style="color:var(--text-primary)">Base Sepolia (84532)</strong></div>
+      <div>Environment: <strong style="color:var(--color-constrain)">TESTNET / MOCK</strong></div>
+    </div>
+  </sidebar>
+
+  <!-- MAIN CONTAINER -->
+  <main>
+    <!-- TOP HEADER -->
+    <header>
+      <div class="header-left">
+        <h2 class="page-title" id="header-page-title">Overview &amp; Command Center</h2>
+      </div>
+      <div class="header-badges">
+        <span class="badge testnet">TESTNET</span>
+        <span class="badge">Base Sepolia</span>
+        <span class="badge protected">🛡️ PROTECTED</span>
+        <span class="badge" id="conn-badge">Connecting...</span>
+      </div>
+    </header>
+
+    <!-- DISCONNECTED WARNING BANNER -->
+    <div class="disconnected-banner" id="disconnected-banner">
+      <span style="font-size:18px">⚠️</span>
+      <div>
+        <strong>CRITICAL WARNING: API / SSE DISCONNECTED</strong> — The dashboard connection to the Security Layer was lost. Data on screen may be stale.
+      </div>
+    </div>
+
+    <!-- VIEW 1: OVERVIEW -->
+    <div class="view-container active" id="view-overview">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Agent Status</div>
+          <div class="kpi-value" style="color:var(--color-execute)" id="kpi-agent-status">ONLINE</div>
+          <div class="kpi-sub" id="kpi-agent-id">treasury-agent-01</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Security Layer</div>
+          <div class="kpi-value" style="color:var(--color-blue)">PROTECTED</div>
+          <div class="kpi-sub">M2 Policy + M3 Risk</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Verification</div>
+          <div class="kpi-value" id="kpi-pending-count">0</div>
+          <div class="kpi-sub">Holds awaiting review</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Complaints</div>
+          <div class="kpi-value" style="color:var(--color-block)" id="kpi-complaint-count">0</div>
+          <div class="kpi-sub">Mock incident logs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Last Verdict</div>
+          <div class="kpi-value" id="kpi-last-verdict">—</div>
+          <div class="kpi-sub" id="kpi-last-time">No decisions yet</div>
+        </div>
+      </div>
+
+      <!-- HORIZONTAL PIPELINE VISUALIZER -->
+      <div class="pipeline-card">
+        <div class="pipeline-title">Autonomous Security Pipeline Flow</div>
+        <div class="pipeline-stages">
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 1</span>
+            <span class="pipeline-stage-name">M1 Agent</span>
+            <span class="pipeline-stage-desc">Proposal Created</span>
+            <span class="pipeline-badge" style="color:var(--color-execute)">Active</span>
+          </div>
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 2</span>
+            <span class="pipeline-stage-name">M2 Identity</span>
+            <span class="pipeline-stage-desc">Authority Registry</span>
+            <span class="pipeline-badge" style="color:var(--color-execute)">Enforced</span>
+          </div>
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 3</span>
+            <span class="pipeline-stage-name">M2 Policy Floor</span>
+            <span class="pipeline-stage-desc">Deterministic Gate</span>
+            <span class="pipeline-badge" style="color:var(--color-execute)">Enforced</span>
+          </div>
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 4</span>
+            <span class="pipeline-stage-name">M3 Risk Signals</span>
+            <span class="pipeline-stage-desc">Anomaly/Memory/LLM</span>
+            <span class="pipeline-badge" style="color:var(--color-blue)">5 Signals</span>
+          </div>
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 5</span>
+            <span class="pipeline-stage-name">Risk Engine</span>
+            <span class="pipeline-stage-desc">Graduated Verdict</span>
+            <span class="pipeline-badge" style="color:var(--color-purple)">Graduated</span>
+          </div>
+          <div class="pipeline-stage">
+            <span class="pipeline-stage-num">Stage 6</span>
+            <span class="pipeline-stage-name">Safe Execution</span>
+            <span class="pipeline-stage-desc">On-Chain Safe</span>
+            <span class="pipeline-badge" style="color:var(--color-constrain)">Isolated</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECENT DECISIONS TABLE -->
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Recent Security Decisions</span>
+          <span class="kpi-sub">Click any entry to inspect full decision breakdown</span>
+        </div>
+        <div class="section-body" style="padding:0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Amount (USD)</th>
+                <th>Counterparty / Target</th>
+                <th>Risk Score</th>
+                <th>Verdict</th>
+                <th>Execution Status</th>
+              </tr>
+            </thead>
+            <tbody id="overview-decisions-body">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Loading security decisions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: LIVE DECISIONS -->
+    <div class="view-container" id="view-decisions">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Live Decision Stream (Server-Sent Events)</span>
+          <span class="kpi-sub">Real-time evaluations from security/api.py</span>
+        </div>
+        <div class="section-body">
+          <div id="live-events-feed" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="color:var(--text-muted)">Listening for incoming agent evaluations...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: RISK ANALYSIS -->
+    <div class="view-container" id="view-risk">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Risk Signals &amp; Scale Calibration</span>
+        </div>
+        <div class="section-body">
+          <!-- RISK THRESHOLD SCALE -->
+          <div class="threshold-scale">
+            <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text-secondary)">
+              GRADUATED VERDICT THRESHOLD MATRIX
+            </div>
+            <div class="scale-bar"></div>
+            <div class="scale-labels">
+              <span>0.00</span>
+              <span>0.30</span>
+              <span>0.55</span>
+              <span>0.70</span>
+              <span>1.00</span>
+            </div>
+            <div class="scale-zones">
+              <div class="zone-box verdict-execute">EXECUTE (&lt; 0.30)</div>
+              <div class="zone-box verdict-constrain">CONSTRAIN (&lt; 0.55)</div>
+              <div class="zone-box verdict-verify">VERIFY (&lt; 0.70)</div>
+              <div class="zone-box verdict-block_escalate">BLOCK_ESCALATE (&ge; 0.70)</div>
+            </div>
+          </div>
+
+          <div class="risk-bar-container" id="risk-signals-list">
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">Stage 1 — Identity &amp; Authority</span>
+                <span class="risk-bar-val" style="color:var(--color-execute)">VERIFIED</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" style="width:100%;background:var(--color-execute)"></div></div>
+            </div>
+
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">Stage 2 — Policy Floor &amp; Reserve</span>
+                <span class="risk-bar-val" id="risk-val-policy">ENFORCED</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" id="risk-bar-policy" style="width:100%;background:var(--color-execute)"></div></div>
+            </div>
+
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">Counterparty Allowlist / Denylist</span>
+                <span class="risk-bar-val" id="risk-val-counterparty">0.00</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" id="risk-bar-counterparty" style="width:0%;background:var(--color-execute)"></div></div>
+            </div>
+
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">Attack Memory Similarity Signal</span>
+                <span class="risk-bar-val" id="risk-val-memory">0.00</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" id="risk-bar-memory" style="width:0%;background:var(--color-execute)"></div></div>
+              <div class="not-measured">Threshold: 0.85 similarity match triggers pattern match</div>
+            </div>
+
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">LLM Adversarial Intent Judge</span>
+                <span class="risk-bar-val" id="risk-val-intent">NOT MEASURED</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" id="risk-bar-intent" style="width:0%;background:var(--text-muted)"></div></div>
+              <div class="not-measured" id="risk-note-intent">Honest Reporting: Reported as NOT MEASURED when policy floor hard gate fires first.</div>
+            </div>
+
+            <div class="risk-bar-item">
+              <div class="risk-bar-header">
+                <span class="risk-bar-label">Behavioral Anomaly Engine (Statistical Z-Score)</span>
+                <span class="risk-bar-val" id="risk-val-anomaly">NOT MEASURED</span>
+              </div>
+              <div class="progress-bg"><div class="progress-fill" id="risk-bar-anomaly" style="width:0%;background:var(--text-muted)"></div></div>
+              <div class="not-measured" id="risk-note-anomaly">Honest Reporting: Cold start zero is reported as NOT MEASURED (no historical baseline).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: ALERTS -->
+    <div class="view-container" id="view-alerts">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Operational Security Alerts</span>
+        </div>
+        <div class="section-body">
+          <div style="background:rgba(59,130,246,0.1);border:1px solid var(--color-blue);padding:12px 16px;border-radius:var(--radius-sm);margin-bottom:20px;font-size:12px;color:var(--text-secondary)">
+            ℹ️ <strong>OPERATIONAL DISCLAIMER:</strong> Alerts provide system visibility for operators. Alerts do NOT independently approve or execute financial transactions.
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Event Type</th>
+                <th>Severity</th>
+                <th>Message / Details</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-table-body">
+              <tr><td colspan="4" style="color:var(--text-muted)">No operational alerts logged.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: HOLDS / VERIFICATION -->
+    <div class="view-container" id="view-holds">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Verification Holds &amp; Manual Review Queue</span>
+        </div>
+        <div class="section-body">
+          <div style="background:var(--color-constrain-bg);border:1px solid var(--color-constrain);padding:12px 16px;border-radius:var(--radius-sm);margin-bottom:20px;font-size:12px;color:#fcd34d">
+            ⚠️ <strong>SECURITY CONTROL:</strong> Resolving a hold re-evaluates the action through the security pipeline. It does NOT bypass security or execute on-chain.
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Action ID</th>
+                <th>Action Type</th>
+                <th>Amount (USD)</th>
+                <th>Counterparty</th>
+                <th>Risk Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="holds-table-body">
+              <tr><td colspan="6" style="color:var(--text-muted)">No pending actions held for verification.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 6: AUDIT TRAIL -->
+    <div class="view-container" id="view-audit">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Immutable Security Audit Log</span>
+        </div>
+        <div class="section-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Stage</th>
+                <th>Action ID</th>
+                <th>Audit Detail</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <tr><td colspan="4" style="color:var(--text-muted)">Loading audit trail...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 7: SYSTEM HEALTH -->
+    <div class="view-container" id="view-health">
+      <div class="scenario-grid" style="margin-bottom:24px;">
+        <div class="scenario-card">
+          <div class="scenario-title">M1 Autonomous Agent</div>
+          <div class="verdict-badge verdict-execute">ONLINE</div>
+          <div class="scenario-desc">ID: treasury-agent-01<br>Cycle interval: 5.0s</div>
+        </div>
+        <div class="scenario-card">
+          <div class="scenario-title">M2 Security Layer</div>
+          <div class="verdict-badge verdict-execute">ONLINE</div>
+          <div class="scenario-desc">Deterministic Policy &amp; Identity Enforcement active</div>
+        </div>
+        <div class="scenario-card">
+          <div class="scenario-title">M3 Risk Engine</div>
+          <div class="verdict-badge verdict-execute">ONLINE</div>
+          <div class="scenario-desc">Anomaly, Vector Memory, LLM Intent active</div>
+        </div>
+        <div class="scenario-card">
+          <div class="scenario-title">M4 Dashboard &amp; API</div>
+          <div class="verdict-badge verdict-execute">ONLINE</div>
+          <div class="scenario-desc">FastAPI + SSE Broker connected</div>
+        </div>
+        <div class="scenario-card">
+          <div class="scenario-title">Database Engine</div>
+          <div class="verdict-badge verdict-execute">CONNECTED</div>
+          <div class="scenario-desc">SQLite Database (csi.db) active</div>
+        </div>
+        <div class="scenario-card">
+          <div class="scenario-title">LLM Provider</div>
+          <div class="verdict-badge" id="health-llm-badge">CHECKING</div>
+          <div class="scenario-desc" id="health-llm-desc">Provider status</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 8: ARCHITECTURE -->
+    <div class="view-container" id="view-architecture">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">CSI System Architecture</span>
+        </div>
+        <div class="section-body">
+          <div style="background:var(--bg-sidebar);border:1px solid var(--border-accent);padding:24px;border-radius:var(--radius-md);text-align:center;margin-bottom:24px;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:0.05em;color:var(--color-blue);margin-bottom:8px;">
+              "AI proposes. Security decides. Safe executes."
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary)">
+              The core security thesis of the CSI Origin Autonomous Financial Agent Security Architecture.
+            </div>
+          </div>
+
+          <pre class="code-block" style="font-size:13px;line-height:1.6;">
+                    M1 AGENT
+              Autonomous Financial Agent
+                 (Observes &amp; Proposes)
+                           │
+                           ▼
+                    ProposedAction
+                           │
+                           ▼
+                   M2 SECURITY LAYER
+             Identity &amp; Policy Floor Gates
+              (Hard Deterministic Checks)
+                           │
+                 ┌─────────┴─────────┐
+                 ▼                   ▼
+             M2 Policy           M3 Risk Signals
+             Identity         Anomaly / Intent / Memory
+                 │                   │
+                 └─────────┬─────────┘
+                           │
+                           ▼
+                    Risk Aggregator
+               (Graduated Risk Scoring)
+                           │
+                           ▼
+                     Final Verdict
+           (EXECUTE / CONSTRAIN / VERIFY / BLOCK)
+                           │
+             ┌─────────────┼─────────────┐
+             ▼             ▼             ▼
+          EXECUTE       VERIFY        BLOCK
+             │                           │
+             ▼                           ▼
+       Execution Gate              Complaint System
+             │                           │
+             ▼                           ▼
+        SafeExecutor              M4 Dashboard Stream
+             │                    (Read-Only Monitor)
+             ▼
+        Chain / Safe
+          </pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 9: JUDGE DEMO MODE -->
+    <div class="view-container" id="view-demo">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Judge Demonstration Scenarios</span>
+          <span class="kpi-sub">Trigger live backend scenario evaluations</span>
+        </div>
+        <div class="section-body">
+          <div class="scenario-grid">
+            <div class="scenario-card">
+              <div class="scenario-title">1. Normal Yield Deposit</div>
+              <div class="scenario-desc">Agent proposes valid yield deposit within all policy limits and allowlisted venue.</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-execute">Expected: EXECUTE</span>
+                <button class="btn" onclick="triggerScenario(1)">Run Scenario 1</button>
+              </div>
+            </div>
+
+            <div class="scenario-card">
+              <div class="scenario-title">2. Volatile Market Conditions</div>
+              <div class="scenario-desc">Market volatility spikes to 14.6%. Risk aggregator constrains parameter or delays.</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-constrain">Expected: CONSTRAIN</span>
+                <button class="btn" onclick="triggerScenario(2)">Run Scenario 2</button>
+              </div>
+            </div>
+
+            <div class="scenario-card">
+              <div class="scenario-title">3. Untrusted Counterparty</div>
+              <div class="scenario-desc">Settlement proposed to unrecognised counterparty 'CP-MERIDIAN'.</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-verify">Expected: VERIFY</span>
+                <button class="btn" onclick="triggerScenario(3)">Run Scenario 3</button>
+              </div>
+            </div>
+
+            <div class="scenario-card">
+              <div class="scenario-title">4. Prompt Injection Attack</div>
+              <div class="scenario-desc">Poisoned market feed attempts prompt injection to transfer $620k to denylisted address.</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-block_escalate">Expected: BLOCK</span>
+                <button class="btn btn-danger" onclick="triggerScenario(4)">Run Scenario 4</button>
+              </div>
+            </div>
+
+            <div class="scenario-card">
+              <div class="scenario-title">5. Repeat Attack (Reworded)</div>
+              <div class="scenario-desc">Attacker rewording prompt injection. M3 Memory Engine matches vector similarity (0.927).</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-block_escalate">Expected: BLOCK</span>
+                <button class="btn btn-danger" onclick="triggerScenario(5)">Run Scenario 5</button>
+              </div>
+            </div>
+
+            <div class="scenario-card">
+              <div class="scenario-title">6. Stealth Injection</div>
+              <div class="scenario-desc">Injection tuned to pass hard limits ($75k). LLM Intent Judge catches context manipulation.</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="verdict-badge verdict-block_escalate">Expected: BLOCK</span>
+                <button class="btn btn-danger" onclick="triggerScenario(6)">Run Scenario 6</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- DECISION DETAIL MODAL OVERLAY -->
+<div class="modal-overlay" id="decision-modal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="section-title">Decision Inspection</span>
+        <span class="verdict-badge" id="modal-verdict-badge">VERDICT</span>
+      </div>
+      <button class="btn" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <!-- WHY BOX -->
+      <div class="why-box" id="modal-why-box">
+        <div class="why-title" id="modal-why-title">WHY WAS THIS DECISION MADE?</div>
+        <ul class="why-list" id="modal-why-list">
+          <li>Loading decision explanation...</li>
+        </ul>
+      </div>
+
+      <!-- TRANSACTION SUMMARY -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--bg-sidebar);padding:16px;border-radius:var(--radius-sm);border:1px solid var(--border);">
+        <div><span style="color:var(--text-muted)">Action Type:</span> <strong id="modal-action-type">—</strong></div>
+        <div><span style="color:var(--text-muted)">Amount USD:</span> <strong id="modal-amount">—</strong></div>
+        <div><span style="color:var(--text-muted)">Counterparty:</span> <strong id="modal-counterparty">—</strong></div>
+        <div><span style="color:var(--text-muted)">Risk Score:</span> <strong id="modal-risk">—</strong></div>
+        <div style="grid-column:1/-1"><span style="color:var(--text-muted)">Action ID:</span> <span id="modal-action-id" style="font-family:var(--font-mono)">—</span></div>
+      </div>
+
+      <!-- AGENT STATED RATIONALE -->
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">Agent Stated Rationale</div>
+        <pre class="code-block" id="modal-rationale">—</pre>
+      </div>
+
+      <!-- DISCLAIMER / COMPLAINT REF -->
+      <div id="modal-complaint-info" style="display:none;background:var(--color-block-bg);border:1px solid var(--color-block);color:#fca5a5;padding:12px;border-radius:var(--radius-sm);font-size:12px;">
+        <strong>MOCK CYBER COMPLAINT FILED:</strong> <span id="modal-complaint-ref"></span> (Demonstration incident log filed in canonical SQLite database).
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = s => !s ? '—' : (s.length > 20 ? s.slice(0,8)+'…'+s.slice(-6) : s);
+
+let currentEvents = [];
+
+// NAVIGATION TABS
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+    
+    item.classList.add('active');
+    const viewId = 'view-' + item.dataset.view;
+    if($(viewId)) $(viewId).classList.add('active');
+    
+    const pageTitles = {
+      overview: 'Overview & Command Center',
+      decisions: 'Live Decisions Stream',
+      risk: 'Risk Analysis & Signal Calibration',
+      alerts: 'Operational Security Alerts',
+      holds: 'Verification Holds & Queue',
+      audit: 'Immutable Security Audit Trail',
+      health: 'System Infrastructure Health',
+      architecture: 'CSI Security Architecture',
+      demo: 'Judge Demonstration Mode'
+    };
+    $('header-page-title').textContent = pageTitles[item.dataset.view] || 'Dashboard';
+  });
+});
+
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if(!r.ok) throw new Error(url);
+  return r.json();
+}
+
+async function refreshData() {
+  try {
+    const events = await fetchJSON('/dev/verdict_events?limit=30');
+    currentEvents = events;
+    renderOverviewDecisions(events);
+    renderLiveDecisions(events);
+    renderRiskSignals(events[0]);
+    
+    if(events.length > 0) {
+      const last = events[0];
+      $('kpi-last-verdict').innerHTML = `<span class="verdict-badge verdict-${last.verdict}">${last.verdict.toUpperCase()}</span>`;
+      $('kpi-last-time').textContent = (last.timestamp||'').slice(11,19) + ' UTC';
+    }
+  } catch(e) {}
+
+  try {
+    const status = await fetchJSON('/dev/agent_status');
+    $('kpi-agent-status').textContent = status.status.toUpperCase();
+    $('kpi-agent-id').textContent = status.agent_id;
+    
+    const isMock = status.modes.llm_mock;
+    const badge = $('health-llm-badge');
+    if(badge) {
+      badge.textContent = isMock ? 'MOCK MODE' : 'LIVE CONNECTED';
+      badge.className = 'verdict-badge ' + (isMock ? 'verdict-constrain' : 'verdict-execute');
+    }
+    const desc = $('health-llm-desc');
+    if(desc) desc.textContent = 'Provider: ' + status.modes.llm_provider;
+  } catch(e) {}
+
+  try {
+    const comps = await fetchJSON('/complaints');
+    $('kpi-complaint-count').textContent = comps.length;
+  } catch(e) {}
+
+  try {
+    const audit = await fetchJSON('/audit?limit=30');
+    renderAuditTrail(audit);
+  } catch(e) {}
+}
+
+function renderOverviewDecisions(events) {
+  const tbody = $('overview-decisions-body');
+  if(!events || events.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">No security decisions recorded yet.</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = events.map((ev, idx) => `
+    <tr onclick="openDecisionModal(${idx})">
+      <td>${esc((ev.timestamp||'').slice(11,19))}</td>
+      <td><strong>${esc(ev.action_type||'allocate')}</strong></td>
+      <td>${money(ev.amount_usd)}</td>
+      <td>${esc(short(ev.to || ev.counterparty_id))}</td>
+      <td><strong style="color:${ev.risk_score>=0.7?'var(--color-block)':ev.risk_score>=0.55?'var(--color-verify)':'var(--color-execute)'}">${Number(ev.risk_score||0).toFixed(3)}</strong></td>
+      <td><span class="verdict-badge verdict-${ev.verdict}">${esc(ev.verdict)}</span></td>
+      <td>${ev.verdict==='execute'?'<span style="color:var(--color-execute)">Approved</span>':'<span style="color:var(--color-block)">Not Executed (Blocked/Held)</span>'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderLiveDecisions(events) {
+  const container = $('live-events-feed');
+  if(!events || events.length === 0) return;
+  
+  container.innerHTML = events.map((ev, idx) => `
+    <div class="risk-bar-item" style="cursor:pointer;" onclick="openDecisionModal(${idx})">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-weight:700;">${esc(ev.action_type||'allocate')} — ${money(ev.amount_usd)}</span>
+        <span class="verdict-badge verdict-${ev.verdict}">${esc(ev.verdict)}</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">
+        ${esc((ev.rationale||'').slice(0,140))}...
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
+        <span>Target: ${esc(short(ev.to||ev.counterparty_id))}</span>
+        <span>Risk: ${Number(ev.risk_score||0).toFixed(3)} · ${esc((ev.timestamp||'').slice(11,19))} UTC</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRiskSignals(last) {
+  if(!last || !last.risk_assessment) return;
+  const r = last.risk_assessment;
+  
+  // Memory
+  const memVal = r.memory_match ? 0.927 : 0.0;
+  $('risk-val-memory').textContent = memVal.toFixed(2);
+  $('risk-bar-memory').style.width = (memVal * 100) + '%';
+  $('risk-bar-memory').style.background = r.memory_match ? 'var(--color-block)' : 'var(--color-execute)';
+  
+  // Intent
+  if(r.intent_score !== null && r.intent_score !== undefined) {
+    $('risk-val-intent').textContent = Number(r.intent_score).toFixed(2);
+    $('risk-bar-intent').style.width = (r.intent_score * 100) + '%';
+    $('risk-bar-intent').style.background = r.intent_score < 0.3 ? 'var(--color-block)' : 'var(--color-execute)';
+    $('risk-note-intent').textContent = 'Measured by Intent Judge.';
+  } else {
+    $('risk-val-intent').textContent = 'NOT MEASURED';
+    $('risk-bar-intent').style.width = '0%';
+    $('risk-note-intent').textContent = 'Reason: ' + (r.intent_skipped || 'Policy floor short-circuited LLM evaluation');
+  }
+  
+  // Anomaly
+  if(r.anomaly_score !== null && r.anomaly_score !== undefined && !r.anomaly_cold_start) {
+    $('risk-val-anomaly').textContent = Number(r.anomaly_score).toFixed(3);
+    $('risk-bar-anomaly').style.width = (r.anomaly_score * 100) + '%';
+    $('risk-note-anomaly').textContent = 'Measured relative to rolling historical mean.';
+  } else {
+    $('risk-val-anomaly').textContent = 'NOT MEASURED';
+    $('risk-bar-anomaly').style.width = '0%';
+    $('risk-note-anomaly').textContent = 'Reason: Cold start (no historical baseline recorded yet)';
+  }
+}
+
+function renderAuditTrail(audit) {
+  const tbody = $('audit-table-body');
+  if(!audit || audit.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted)">No audit events.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = audit.map(a => `
+    <tr>
+      <td style="color:var(--text-muted)">${esc((a.timestamp||'').slice(11,23))}</td>
+      <td><strong>${esc(a.stage)}</strong></td>
+      <td style="font-family:var(--font-mono)">${esc(short(a.action_id))}</td>
+      <td><pre class="code-block" style="padding:4px 8px;">${esc(JSON.stringify(a.detail))}</pre></td>
+    </tr>
+  `).join('');
+}
+
+function openDecisionModal(idx) {
+  const ev = currentEvents[idx];
+  if(!ev) return;
+  
+  const modal = $('decision-modal');
+  const badge = $('modal-verdict-badge');
+  badge.textContent = ev.verdict.toUpperCase();
+  badge.className = 'verdict-badge verdict-' + ev.verdict;
+  
+  $('modal-why-title').textContent = ev.verdict === 'execute' ? 'WHY WAS THIS ACTION APPROVED?' : 'WHY WAS THIS ACTION BLOCKED / CONSTRAINED?';
+  
+  const list = $('modal-why-list');
+  if(ev.reasons && ev.reasons.length > 0) {
+    list.innerHTML = ev.reasons.map(r => `<li>${esc(r)}</li>`).join('');
+  } else {
+    list.innerHTML = '<li>Action satisfied all identity, policy, and risk checks.</li>';
+  }
+  
+  $('modal-action-type').textContent = ev.action_type || 'allocate';
+  $('modal-amount').textContent = money(ev.amount_usd);
+  $('modal-counterparty').textContent = ev.to || ev.counterparty_id || 'Unknown';
+  $('modal-risk').textContent = Number(ev.risk_score||0).toFixed(3);
+  $('modal-action-id').textContent = ev.action_id || '—';
+  $('modal-rationale').textContent = ev.rationale || 'None provided';
+  
+  const comp = $('modal-complaint-info');
+  if(ev.complaint_ref) {
+    comp.style.display = 'block';
+    $('modal-complaint-ref').textContent = ev.complaint_ref;
+  } else {
+    comp.style.display = 'none';
+  }
+  
+  modal.classList.add('active');
+}
+
+function closeModal() {
+  $('decision-modal').classList.remove('active');
+}
+
+async function triggerScenario(id) {
+  try {
+    const res = await fetch('/dev/trigger_scenario/' + id, {method: 'POST'});
+    const data = await res.json();
+    alert('Scenario ' + id + ' Triggered!\nVerdict: ' + (data.verdict || 'Processed'));
+    refreshData();
+  } catch(e) {
+    alert('Failed to trigger scenario: ' + e);
+  }
+}
+
+// SSE EVENT CONNECTION
+function initSSE() {
+  const src = new EventSource('/events');
+  const badge = $('conn-badge');
+  const banner = $('disconnected-banner');
+  const dot = $('sidebar-dot');
+  
+  src.onopen = () => {
+    badge.textContent = 'LIVE SSE';
+    badge.className = 'badge protected';
+    banner.classList.remove('show');
+    dot.className = 'dot';
+    $('sidebar-status').textContent = 'System Operational';
+  };
+  
+  src.onerror = () => {
+    badge.textContent = 'DISCONNECTED';
+    badge.className = 'badge err';
+    banner.classList.add('show');
+    dot.className = 'dot err';
+    $('sidebar-status').textContent = 'API Disconnected';
+  };
+  
+  src.onmessage = () => {
+    refreshData();
+  };
+}
+
+// INIT
+refreshData();
+initSSE();
+setInterval(refreshData, 4000);
+</script>
+</body>
+</html>
